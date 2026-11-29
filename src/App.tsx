@@ -1,12 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { AuthModal, AuthModalMode } from './components/auth/AuthModal';
+import { LevelUpModal } from './components/gamification/LevelUpModal';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { PracticeRunner } from './features/practice/PracticeRunner';
 import { PracticeSetupModal } from './features/practice/PracticeSetupModal';
 import { PracticeSummaryView } from './features/practice/PracticeSummaryView';
 import { useAppStore } from './hooks/useAppStore';
 import { AppLayout } from './layouts/AppLayout';
+import { AchievementsPage } from './pages/AchievementsPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { HistoryPage } from './pages/HistoryPage';
 import { LibraryPage } from './pages/LibraryPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { QuestionManagerPage } from './pages/QuestionManagerPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { StatisticsPage } from './pages/StatisticsPage';
@@ -17,10 +22,7 @@ import {
   PracticeSessionRecord,
   Question,
 } from './types';
-import {
-  getQuestionMasteryStatus,
-  selectQuestionsForSession,
-} from './utils/practiceEngine';
+import { selectQuestionsForSession } from './utils/practiceEngine';
 
 interface ActivePracticeState {
   sessionKey: number;
@@ -38,6 +40,10 @@ export default function App() {
   const [currentView, setCurrentView] = useState<AppView>('dashboard');
   const [selectedTopicId, setSelectedTopicId] = useState<string>(data.topics[0]?.id ?? '');
 
+  // Auth modal state
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<AuthModalMode>('login');
+
   // Practice setup modal state
   const [setupModalOpen, setSetupModalOpen] = useState(false);
   const [setupInitialTopicId, setSetupInitialTopicId] = useState<string | undefined>(undefined);
@@ -47,17 +53,13 @@ export default function App() {
   const [activePractice, setActivePractice] = useState<ActivePracticeState | null>(null);
   const [completedSession, setCompletedSession] = useState<PracticeSessionRecord | null>(null);
 
-  const needsReviewCount = useMemo(() => {
-    let count = 0;
-    for (const q of data.questions) {
-      if (getQuestionMasteryStatus(data.questionStats[q.id]) === 'needs_review') {
-        count += 1;
-      }
-    }
-    return count;
-  }, [data.questions, data.questionStats]);
+  const handleOpenAuth = (mode: AuthModalMode) => {
+    setAuthModalMode(mode);
+    setAuthModalOpen(true);
+  };
 
   const handleNavigate = (view: AppView) => {
+    store.refreshDailyQuestsIfNeeded();
     setActivePractice(null);
     setCompletedSession(null);
     setCurrentView(view);
@@ -73,6 +75,7 @@ export default function App() {
   };
 
   const handleOpenPracticeSetup = (topicId?: string, mode: PracticeMode = 'normal') => {
+    store.refreshDailyQuestsIfNeeded();
     if (data.topics.length === 0) {
       store.pushToast(
         'info',
@@ -117,18 +120,26 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleFinishSession = (record: PracticeSessionRecord) => {
-    store.recordSessionCompleted(record);
+  const handleFinishSession = (
+    rawRecord: PracticeSessionRecord,
+    questionXpEarnedInSession: number,
+    maxCombo: number
+  ) => {
+    const enrichedRecord = store.recordSessionCompleted(
+      rawRecord,
+      questionXpEarnedInSession,
+      maxCombo
+    );
     setActivePractice(null);
-    setCompletedSession(record);
+    setCompletedSession(enrichedRecord);
     setCurrentView('practice');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleRetryWrongFromSummary = (wrongQuestionIds: string[]) => {
-    if (!completedSession || wrongQuestionIds.length === 0) return;
+  const handleRetryWrongIds = (topicId: string, wrongQuestionIds: string[]) => {
+    if (wrongQuestionIds.length === 0) return;
     launchPracticeSession({
-      topicId: completedSession.topicId,
+      topicId,
       mode: 'retry_wrong',
       questionCount: 'all',
       timeLimitSeconds: 0,
@@ -141,18 +152,28 @@ export default function App() {
   return (
     <>
       <AppLayout
+        data={data}
+        authUser={store.authUser}
+        cloudSyncStatus={store.cloudSyncStatus}
         currentView={currentView}
         onNavigate={handleNavigate}
         onOpenQuickPractice={() => handleOpenPracticeSetup(undefined, 'normal')}
-        needsReviewCount={needsReviewCount}
+        onOpenAuth={handleOpenAuth}
+        onSignOut={() => void store.signOutUser()}
         isPracticing={isRunningQuiz}
       >
         {currentView === 'dashboard' && (
           <DashboardPage
             data={data}
+            authUser={store.authUser}
+            cloudSyncStatus={store.cloudSyncStatus}
             onNavigate={handleNavigate}
             onOpenTopicQuestions={handleOpenTopicQuestions}
             onStartPracticeSetup={handleOpenPracticeSetup}
+            onUpdateProfile={store.updateProfile}
+            onOpenAuth={handleOpenAuth}
+            onResendVerification={() => void store.resendVerificationEmail()}
+            onRecheckVerification={() => void store.recheckEmailVerification()}
           />
         )}
 
@@ -191,7 +212,7 @@ export default function App() {
         {currentView === 'practice' && !activePractice && completedSession && (
           <PracticeSummaryView
             record={completedSession}
-            onRetryWrongQuestions={handleRetryWrongFromSummary}
+            onRetryWrongQuestions={(ids) => handleRetryWrongIds(completedSession.topicId, ids)}
             onPracticeTopicAgain={() =>
               handleOpenPracticeSetup(completedSession.topicId, 'normal')
             }
@@ -206,8 +227,35 @@ export default function App() {
           />
         )}
 
-        {currentView === 'settings' && <SettingsPage store={store} />}
+        {currentView === 'achievements' && <AchievementsPage data={data} />}
+
+        {currentView === 'history' && (
+          <HistoryPage
+            data={data}
+            onStartPracticeSetup={handleOpenPracticeSetup}
+            onRetryWrongIds={handleRetryWrongIds}
+          />
+        )}
+
+        {currentView === 'profile' && (
+          <ProfilePage
+            store={store}
+            onNavigate={handleNavigate}
+            onOpenAuth={handleOpenAuth}
+          />
+        )}
+
+        {currentView === 'settings' && (
+          <SettingsPage store={store} onOpenAuth={handleOpenAuth} />
+        )}
       </AppLayout>
+
+      <AuthModal
+        open={authModalOpen}
+        initialMode={authModalMode}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthSuccess={(message) => store.pushToast('success', message)}
+      />
 
       <PracticeSetupModal
         open={setupModalOpen}
@@ -217,6 +265,8 @@ export default function App() {
         initialMode={setupInitialMode}
         onStartSession={launchPracticeSession}
       />
+
+      <LevelUpModal event={store.levelUpEvent} onClose={store.dismissLevelUp} />
 
       <ToastContainer toasts={store.toasts} onDismiss={store.dismissToast} />
     </>

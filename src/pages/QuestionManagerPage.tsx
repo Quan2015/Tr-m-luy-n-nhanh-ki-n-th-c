@@ -7,10 +7,12 @@ import {
   Play,
   Plus,
   Search,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
+import { AiGenerateQuestionsModal } from '../features/questions/AiGenerateQuestionsModal';
 import { QuestionFormModal } from '../features/questions/QuestionFormModal';
 import { AppStore } from '../hooks/useAppStore';
 import { OPTION_KEYS, PracticeMode, Question, QuestionMasteryStatus } from '../types';
@@ -43,6 +45,7 @@ export function QuestionManagerPage({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const [formOpen, setFormOpen] = useState(false);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [deletingQuestion, setDeletingQuestion] = useState<Question | null>(null);
 
@@ -188,6 +191,14 @@ export function QuestionManagerPage({
             </button>
             <button
               type="button"
+              onClick={() => setAiModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-sm font-medium transition-colors whitespace-nowrap"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Tạo bằng AI</span>
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setEditingQuestion(null);
                 setFormOpen(true);
@@ -239,17 +250,27 @@ export function QuestionManagerPage({
           title="Chủ đề này chưa có câu hỏi nào"
           description="Hãy thêm câu hỏi trắc nghiệm đầu tiên để bắt đầu ôn tập và theo dõi kết quả."
           action={
-            <button
-              type="button"
-              onClick={() => {
-                setEditingQuestion(null);
-                setFormOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Thêm câu hỏi đầu tiên</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setAiModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-sm font-medium"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>Tạo câu hỏi bằng AI</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingQuestion(null);
+                  setFormOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Thêm câu hỏi đầu tiên</span>
+              </button>
+            </>
           }
         />
       ) : filteredQuestions.length === 0 ? (
@@ -412,6 +433,14 @@ export function QuestionManagerPage({
             store.deleteQuestion(deletingQuestion.id);
           }
         }}
+      />
+      <AiGenerateQuestionsModal
+        open={aiModalOpen}
+        onClose={() => setAiModalOpen(false)}
+        subjects={data.subjects}
+        topics={data.topics}
+        defaultTopicId={topic.id}
+        onSaveQuestions={(inputs) => store.addQuestionsBatch(inputs)}
       />
     </div>
   );

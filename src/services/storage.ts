@@ -1,7 +1,11 @@
 import { createSampleData, DATA_SCHEMA_VERSION } from '../data/sampleData';
 import {
+  AchievementProgressCounters,
   AppData,
   AppSettings,
+  AvatarId,
+  DailyQuestItem,
+  DailyQuestsState,
   ExportPayload,
   ExportScope,
   OPTION_KEYS,
@@ -9,10 +13,28 @@ import {
   PracticeSessionRecord,
   Question,
   QuestionStat,
+  StudyDayEntry,
   Subject,
   Topic,
+  UnlockedAchievement,
+  UserProfile,
 } from '../types';
+import {
+  AVATAR_PRESETS,
+  buildCalendarFromSessions,
+  computeLevelInfo,
+  computePersonalRecords,
+  computeStreakFromCalendar,
+  createDailyQuestsForDate,
+  createDefaultAchievementProgress,
+  createDefaultProfile,
+  ensureTodayQuests,
+  evaluateAchievements,
+  getLocalDateKey,
+  XP_RULES,
+} from '../utils/gamificationEngine';
 
+// Keep V1 storage key so V1 user data is migrated seamlessly without any data loss!
 export const STORAGE_KEY = 'tram_luyen_nhanh_kien_thuc_data_v1';
 
 export function generateId(prefix: string): string {
@@ -195,11 +217,146 @@ function normalizeSessionHistory(raw: unknown): PracticeSessionRecord[] {
       questionResults: Array.isArray(item.questionResults)
         ? (item.questionResults as PracticeSessionRecord['questionResults'])
         : [],
+      xpEarned: typeof item.xpEarned === 'number' && item.xpEarned >= 0 ? Math.floor(item.xpEarned) : 0,
+      maxCombo: typeof item.maxCombo === 'number' && item.maxCombo >= 0 ? Math.floor(item.maxCombo) : 0,
+      newlyUnlockedAchievementIds: Array.isArray(item.newlyUnlockedAchievementIds)
+        ? item.newlyUnlockedAchievementIds.filter((x): x is string => typeof x === 'string')
+        : undefined,
+      newRecordLabels: Array.isArray(item.newRecordLabels)
+        ? item.newRecordLabels.filter((x): x is string => typeof x === 'string')
+        : undefined,
     });
   }
   return valid;
 }
 
+function normalizeProfile(raw: unknown): UserProfile {
+  const defaults = createDefaultProfile();
+  if (!isObject(raw)) return defaults;
+  const validAvatarIds = new Set<string>(AVATAR_PRESETS.map((a) => a.id));
+  const avatarId =
+    typeof raw.avatarId === 'string' && validAvatarIds.has(raw.avatarId)
+      ? (raw.avatarId as AvatarId)
+      : defaults.avatarId;
+  const displayName =
+    typeof raw.displayName === 'string' && raw.displayName.trim()
+      ? raw.displayName.trim().slice(0, 40)
+      : defaults.displayName;
+
+  return {
+    displayName,
+    avatarId,
+    createdAt: sanitizeIso(raw.createdAt, defaults.createdAt),
+  };
+}
+
+function normalizeStudyCalendar(
+  raw: unknown,
+  sessions: PracticeSessionRecord[]
+): Record<string, StudyDayEntry> {
+  const derived = buildCalendarFromSessions(sessions);
+  if (!isObject(raw)) return derived;
+
+  const calendar: Record<string, StudyDayEntry> = { ...derived };
+  for (const [dateKey, entry] of Object.entries(raw)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !isObject(entry)) continue;
+    calendar[dateKey] = {
+      date: dateKey,
+      sessionsCount:
+        typeof entry.sessionsCount === 'number' && entry.sessionsCount >= 0
+          ? Math.floor(entry.sessionsCount)
+          : derived[dateKey]?.sessionsCount ?? 0,
+      questionsAnswered:
+        typeof entry.questionsAnswered === 'number' && entry.questionsAnswered >= 0
+          ? Math.floor(entry.questionsAnswered)
+          : derived[dateKey]?.questionsAnswered ?? 0,
+      xpEarned:
+        typeof entry.xpEarned === 'number' && entry.xpEarned >= 0
+          ? Math.floor(entry.xpEarned)
+          : derived[dateKey]?.xpEarned ?? 0,
+      studySeconds:
+        typeof entry.studySeconds === 'number' && entry.studySeconds >= 0
+          ? Math.floor(entry.studySeconds)
+          : derived[dateKey]?.studySeconds ?? 0,
+    };
+  }
+  return calendar;
+}
+
+function normalizeAchievements(raw: unknown): Record<string, UnlockedAchievement> {
+  const result: Record<string, UnlockedAchievement> = {};
+  if (!isObject(raw)) return result;
+  const now = new Date().toISOString();
+  for (const [id, entry] of Object.entries(raw)) {
+    if (!isObject(entry)) continue;
+    result[id] = {
+      id,
+      unlockedAt: sanitizeIso(entry.unlockedAt, now),
+    };
+  }
+  return result;
+}
+
+function normalizeAchievementProgress(raw: unknown): AchievementProgressCounters {
+  const defaults = createDefaultAchievementProgress();
+  if (!isObject(raw)) return defaults;
+  return {
+    userCreatedTopicsCount:
+      typeof raw.userCreatedTopicsCount === 'number' && raw.userCreatedTopicsCount >= 0
+        ? Math.floor(raw.userCreatedTopicsCount)
+        : 0,
+    userCreatedQuestionsCount:
+      typeof raw.userCreatedQuestionsCount === 'number' && raw.userCreatedQuestionsCount >= 0
+        ? Math.floor(raw.userCreatedQuestionsCount)
+        : 0,
+    fixedMistakesCount:
+      typeof raw.fixedMistakesCount === 'number' && raw.fixedMistakesCount >= 0
+        ? Math.floor(raw.fixedMistakesCount)
+        : 0,
+    conqueredTopicIds: Array.isArray(raw.conqueredTopicIds)
+      ? Array.from(new Set(raw.conqueredTopicIds.filter((x): x is string => typeof x === 'string')))
+      : [],
+  };
+}
+
+function normalizeDailyQuests(raw: unknown): DailyQuestsState {
+  const todayKey = getLocalDateKey();
+  const fresh = createDailyQuestsForDate(todayKey);
+  if (!isObject(raw) || raw.date !== todayKey || !Array.isArray(raw.quests)) {
+    return fresh;
+  }
+
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const q of raw.quests) {
+    if (isObject(q) && typeof q.id === 'string') {
+      byId.set(q.id, q);
+    }
+  }
+
+  const normalizedQuests: DailyQuestItem[] = fresh.quests.map((template) => {
+    const saved = byId.get(template.id);
+    if (!saved) return template;
+    const progress =
+      typeof saved.progress === 'number' && saved.progress >= 0
+        ? Math.min(template.target, Math.floor(saved.progress))
+        : 0;
+    const completed = Boolean(saved.completed) || progress >= template.target;
+    const rewardClaimed = Boolean(saved.rewardClaimed);
+    return {
+      ...template,
+      progress,
+      completed,
+      rewardClaimed,
+      completedAt: typeof saved.completedAt === 'string' ? saved.completedAt : null,
+    };
+  });
+
+  return { date: todayKey, quests: normalizedQuests };
+}
+
+/**
+ * Normalizes and migrates V1 or V2 data into a complete, valid V2 AppData object.
+ */
 export function normalizeAppData(raw: unknown): AppData | null {
   if (!isObject(raw)) return null;
   if (!Array.isArray(raw.subjects) || !Array.isArray(raw.topics) || !Array.isArray(raw.questions)) {
@@ -236,14 +393,85 @@ export function normalizeAppData(raw: unknown): AppData | null {
     }
   }
 
+  const questionStats = normalizeStats(raw.questionStats, questionIdSet);
+  const sessionHistory = normalizeSessionHistory(raw.sessionHistory);
+  const appSettings = normalizeSettings(raw.appSettings);
+  const profile = normalizeProfile(raw.profile);
+  const studyCalendar = normalizeStudyCalendar(raw.studyCalendar, sessionHistory);
+  const streak = computeStreakFromCalendar(studyCalendar);
+
+  // V1 -> V2 XP migration: if xp is absent (V1 data), backfill modestly from real V1 stats/sessions
+  let xp = typeof raw.xp === 'number' && raw.xp >= 0 ? Math.floor(raw.xp) : 0;
+  const isV1Migration = raw.xp === undefined && (sessionHistory.length > 0 || Object.keys(questionStats).length > 0);
+  if (isV1Migration) {
+    let migratedXp = 0;
+    for (const stat of Object.values(questionStats)) {
+      migratedXp += stat.correctCount * XP_RULES.CORRECT_ANSWER + stat.wrongCount * XP_RULES.WRONG_ANSWER;
+    }
+    migratedXp += sessionHistory.length * XP_RULES.SESSION_COMPLETE_NORMAL;
+    xp = migratedXp;
+  }
+
+  const levelInfo = computeLevelInfo(xp);
+  const achievementProgress = normalizeAchievementProgress(raw.achievementProgress);
+  const rawAchievements = normalizeAchievements(raw.achievements);
+
+  // Silently grant already-earned badges during V1 -> V2 migration without re-triggering popups
+  const { nextAchievements } = evaluateAchievements({
+    sessionHistory,
+    questionStats,
+    streak,
+    achievementProgress,
+    achievements: rawAchievements,
+  });
+
+  const dailyQuests = ensureTodayQuests(normalizeDailyQuests(raw.dailyQuests));
+  const personalRecords = computePersonalRecords(
+    sessionHistory,
+    streak,
+    isObject(raw.personalRecords)
+      ? {
+          bestSessionCorrect:
+            typeof raw.personalRecords.bestSessionCorrect === 'number'
+              ? raw.personalRecords.bestSessionCorrect
+              : 0,
+          longestSessionSeconds:
+            typeof raw.personalRecords.longestSessionSeconds === 'number'
+              ? raw.personalRecords.longestSessionSeconds
+              : 0,
+          longestStreak:
+            typeof raw.personalRecords.longestStreak === 'number'
+              ? raw.personalRecords.longestStreak
+              : 0,
+          highestAccuracy:
+            typeof raw.personalRecords.highestAccuracy === 'number'
+              ? raw.personalRecords.highestAccuracy
+              : 0,
+          bestCombo:
+            typeof raw.personalRecords.bestCombo === 'number'
+              ? raw.personalRecords.bestCombo
+              : 0,
+        }
+      : undefined
+  );
+
   return {
     version: DATA_SCHEMA_VERSION,
     subjects,
     topics,
     questions,
-    questionStats: normalizeStats(raw.questionStats, questionIdSet),
-    sessionHistory: normalizeSessionHistory(raw.sessionHistory),
-    appSettings: normalizeSettings(raw.appSettings),
+    questionStats,
+    sessionHistory,
+    appSettings,
+    profile,
+    xp,
+    level: levelInfo.level,
+    streak,
+    studyCalendar,
+    achievements: nextAchievements,
+    achievementProgress,
+    dailyQuests,
+    personalRecords,
   };
 }
 
@@ -251,6 +479,7 @@ export interface LoadDataResult {
   data: AppData;
   recoveredFromError: boolean;
   isFirstRun: boolean;
+  migratedFromV1: boolean;
 }
 
 export function loadAppData(): LoadDataResult {
@@ -259,18 +488,39 @@ export function loadAppData(): LoadDataResult {
     if (!rawString) {
       const sample = createSampleData();
       saveAppData(sample);
-      return { data: sample, recoveredFromError: false, isFirstRun: true };
+      return {
+        data: sample,
+        recoveredFromError: false,
+        isFirstRun: true,
+        migratedFromV1: false,
+      };
     }
 
     const parsed: unknown = JSON.parse(rawString);
+    const wasV1 = isObject(parsed) && (parsed.version === 1 || parsed.version === undefined);
     const normalized = normalizeAppData(parsed);
+
     if (!normalized) {
       const sample = createSampleData();
       saveAppData(sample);
-      return { data: sample, recoveredFromError: true, isFirstRun: false };
+      return {
+        data: sample,
+        recoveredFromError: true,
+        isFirstRun: false,
+        migratedFromV1: false,
+      };
     }
 
-    return { data: normalized, recoveredFromError: false, isFirstRun: false };
+    if (wasV1) {
+      saveAppData(normalized);
+    }
+
+    return {
+      data: normalized,
+      recoveredFromError: false,
+      isFirstRun: false,
+      migratedFromV1: wasV1,
+    };
   } catch {
     const sample = createSampleData();
     try {
@@ -278,7 +528,12 @@ export function loadAppData(): LoadDataResult {
     } catch {
       // Ignore storage quota errors during fallback
     }
-    return { data: sample, recoveredFromError: true, isFirstRun: false };
+    return {
+      data: sample,
+      recoveredFromError: true,
+      isFirstRun: false,
+      migratedFromV1: false,
+    };
   }
 }
 
@@ -315,6 +570,21 @@ export function createEmptyAppData(): AppData {
     appSettings: {
       defaultQuestionCount: 10,
       defaultTimeLimit: 0,
+    },
+    profile: createDefaultProfile(),
+    xp: 0,
+    level: 1,
+    streak: { current: 0, longest: 0, lastStudyDate: null },
+    studyCalendar: {},
+    achievements: {},
+    achievementProgress: createDefaultAchievementProgress(),
+    dailyQuests: createDailyQuestsForDate(),
+    personalRecords: {
+      bestSessionCorrect: 0,
+      longestSessionSeconds: 0,
+      longestStreak: 0,
+      highestAccuracy: 0,
+      bestCombo: 0,
     },
   };
 }
@@ -378,6 +648,15 @@ export function buildExportPayload(
       questionStats: data.questionStats,
       sessionHistory: data.sessionHistory,
       appSettings: data.appSettings,
+      profile: data.profile,
+      xp: data.xp,
+      level: data.level,
+      streak: data.streak,
+      studyCalendar: data.studyCalendar,
+      achievements: data.achievements,
+      achievementProgress: data.achievementProgress,
+      dailyQuests: data.dailyQuests,
+      personalRecords: data.personalRecords,
     },
   };
 }
@@ -400,10 +679,13 @@ export interface ParsedImportResult {
   error?: string;
   normalized?: AppData;
   summary?: {
+    version: number;
     subjectCount: number;
     topicCount: number;
     questionCount: number;
     sessionCount: number;
+    xp: number;
+    achievementCount: number;
     scope: ExportScope;
   };
 }
@@ -426,7 +708,15 @@ export function parseAndValidateImportJson(rawText: string): ParsedImportResult 
     };
   }
 
-  // Support both wrapped ExportPayload and direct AppData object
+  const version =
+    typeof parsed.version === 'number' && parsed.version >= 1 ? parsed.version : 1;
+  if (version > DATA_SCHEMA_VERSION) {
+    return {
+      valid: false,
+      error: `Tệp dữ liệu thuộc phiên bản v${version}, cao hơn phiên bản ứng dụng hiện tại (v${DATA_SCHEMA_VERSION}).`,
+    };
+  }
+
   let candidate: unknown = parsed;
   let scope: ExportScope = 'all';
 
@@ -451,7 +741,8 @@ export function parseAndValidateImportJson(rawText: string): ParsedImportResult 
   ) {
     return {
       valid: false,
-      error: 'Tệp JSON phải chứa đầy đủ danh sách môn học (subjects), chủ đề (topics) và câu hỏi (questions).',
+      error:
+        'Tệp JSON phải chứa đầy đủ danh sách môn học (subjects), chủ đề (topics) và câu hỏi (questions).',
     };
   }
 
@@ -479,18 +770,21 @@ export function parseAndValidateImportJson(rawText: string): ParsedImportResult 
     valid: true,
     normalized,
     summary: {
+      version,
       subjectCount: normalized.subjects.length,
       topicCount: normalized.topics.length,
       questionCount: normalized.questions.length,
       sessionCount: normalized.sessionHistory.length,
+      xp: normalized.xp,
+      achievementCount: Object.keys(normalized.achievements).length,
       scope,
     },
   };
 }
 
 /**
- * Merges incoming validated data into current app data without overwriting existing user items
- * or creating ID collisions.
+ * Merges incoming validated data into current app data without overwriting existing user items,
+ * ID collisions, or losing V2 gamification progress.
  */
 export function mergeImportedData(current: AppData, incoming: AppData): AppData {
   const subjectIdMap = new Map<string, string>();
@@ -546,7 +840,6 @@ export function mergeImportedData(current: AppData, incoming: AppData): AppData 
 
   for (const q of incoming.questions) {
     const mappedTopicId = topicIdMap.get(q.topicId) ?? q.topicId;
-    // Avoid duplicating exact same question content in the same topic
     const duplicate = mergedQuestions.find(
       (item) =>
         item.topicId === mappedTopicId &&
@@ -576,6 +869,41 @@ export function mergeImportedData(current: AppData, incoming: AppData): AppData 
   }
   mergedSessions.sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
 
+  // Merge study calendar entries gently without duplicating already-present dates
+  const mergedCalendar: Record<string, StudyDayEntry> = { ...current.studyCalendar };
+  for (const [dateKey, entry] of Object.entries(incoming.studyCalendar)) {
+    if (!mergedCalendar[dateKey]) {
+      mergedCalendar[dateKey] = entry;
+    }
+  }
+  const mergedStreak = computeStreakFromCalendar(mergedCalendar);
+  const mergedXp = Math.max(current.xp, incoming.xp);
+  const mergedLevel = computeLevelInfo(mergedXp).level;
+  const mergedAchievements: Record<string, UnlockedAchievement> = {
+    ...incoming.achievements,
+    ...current.achievements,
+  };
+  const mergedProgress: AchievementProgressCounters = {
+    userCreatedTopicsCount: Math.max(
+      current.achievementProgress.userCreatedTopicsCount,
+      incoming.achievementProgress.userCreatedTopicsCount
+    ),
+    userCreatedQuestionsCount: Math.max(
+      current.achievementProgress.userCreatedQuestionsCount,
+      incoming.achievementProgress.userCreatedQuestionsCount
+    ),
+    fixedMistakesCount: Math.max(
+      current.achievementProgress.fixedMistakesCount,
+      incoming.achievementProgress.fixedMistakesCount
+    ),
+    conqueredTopicIds: Array.from(
+      new Set([
+        ...current.achievementProgress.conqueredTopicIds,
+        ...incoming.achievementProgress.conqueredTopicIds,
+      ])
+    ),
+  };
+
   return {
     version: DATA_SCHEMA_VERSION,
     subjects: mergedSubjects,
@@ -584,5 +912,14 @@ export function mergeImportedData(current: AppData, incoming: AppData): AppData 
     questionStats: mergedStats,
     sessionHistory: mergedSessions,
     appSettings: current.appSettings,
+    profile: current.profile,
+    xp: mergedXp,
+    level: mergedLevel,
+    streak: mergedStreak,
+    studyCalendar: mergedCalendar,
+    achievements: mergedAchievements,
+    achievementProgress: mergedProgress,
+    dailyQuests: ensureTodayQuests(current.dailyQuests),
+    personalRecords: computePersonalRecords(mergedSessions, mergedStreak, current.personalRecords),
   };
 }

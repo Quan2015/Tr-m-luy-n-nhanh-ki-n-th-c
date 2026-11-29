@@ -5,10 +5,13 @@ import {
   CheckCircle2,
   Clock,
   Flag,
+  Flame,
   LogOut,
+  Sparkles,
   XCircle,
 } from 'lucide-react';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { AnswerXpFeedback } from '../../hooks/useAppStore';
 import { generateId } from '../../services/storage';
 import {
   OPTION_KEYS,
@@ -26,8 +29,16 @@ interface PracticeRunnerProps {
   config: PracticeConfig;
   questions: Question[];
   notice: string | null;
-  onRecordAnswer: (questionId: string, isCorrect: boolean) => void;
-  onFinishSession: (record: PracticeSessionRecord) => void;
+  onRecordAnswer: (
+    questionId: string,
+    isCorrect: boolean,
+    comboAfterAnswer: number
+  ) => AnswerXpFeedback;
+  onFinishSession: (
+    record: PracticeSessionRecord,
+    questionXpEarnedInSession: number,
+    maxCombo: number
+  ) => void;
   onExitSession: () => void;
 }
 
@@ -49,7 +60,14 @@ export function PracticeRunner({
 }: PracticeRunnerProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, OptionKey>>({});
+  const [xpByQuestionId, setXpByQuestionId] = useState<Record<string, AnswerXpFeedback>>({});
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  // V2 live Combo & XP tracking (strictly once per answered question)
+  const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
+  const [sessionQuestionXp, setSessionQuestionXp] = useState(0);
+
   const [confirmExitOpen, setConfirmExitOpen] = useState(false);
   const [confirmFinishOpen, setConfirmFinishOpen] = useState(false);
 
@@ -58,6 +76,10 @@ export function PracticeRunner({
   answersRef.current = answers;
   const elapsedRef = useRef(elapsedSeconds);
   elapsedRef.current = elapsedSeconds;
+  const sessionXpRef = useRef(sessionQuestionXp);
+  sessionXpRef.current = sessionQuestionXp;
+  const maxComboRef = useRef(maxCombo);
+  maxComboRef.current = maxCombo;
 
   const currentQuestion = questions[currentIndex];
   const answeredCount = Object.keys(answers).length;
@@ -116,7 +138,7 @@ export function PracticeRunner({
         questionResults: results,
       };
 
-      onFinishSession(record);
+      onFinishSession(record, sessionXpRef.current, maxComboRef.current);
     },
     [questions, config, topicName, subjectName, onFinishSession]
   );
@@ -149,14 +171,27 @@ export function PracticeRunner({
   const handleSelectOption = useCallback(
     (option: OptionKey) => {
       if (!currentQuestion) return;
-      // Lock selection once answered
+      // Lock selection & guarantee XP/combo is NEVER double-counted on revisit
       if (answers[currentQuestion.id]) return;
 
       const isCorrect = option === currentQuestion.correctAnswer;
+      const nextCombo = isCorrect ? combo + 1 : 0;
+      const nextMaxCombo = Math.max(maxCombo, nextCombo);
+
       setAnswers((prev) => ({ ...prev, [currentQuestion.id]: option }));
-      onRecordAnswer(currentQuestion.id, isCorrect);
+      setCombo(nextCombo);
+      setMaxCombo(nextMaxCombo);
+      maxComboRef.current = nextMaxCombo;
+
+      const feedback = onRecordAnswer(currentQuestion.id, isCorrect, nextCombo);
+      setXpByQuestionId((prev) => ({ ...prev, [currentQuestion.id]: feedback }));
+      setSessionQuestionXp((prev) => {
+        const nextTotal = prev + feedback.totalXpGained;
+        sessionXpRef.current = nextTotal;
+        return nextTotal;
+      });
     },
-    [currentQuestion, answers, onRecordAnswer]
+    [currentQuestion, answers, combo, maxCombo, onRecordAnswer]
   );
 
   // Keyboard shortcuts: A/B/C/D or 1/2/3/4 to answer, Enter for next
@@ -213,6 +248,7 @@ export function PracticeRunner({
   const selectedAnswer = answers[currentQuestion.id] ?? null;
   const isAnswered = selectedAnswer !== null;
   const isCorrect = isAnswered && selectedAnswer === currentQuestion.correctAnswer;
+  const questionXpFeedback = xpByQuestionId[currentQuestion.id];
   const positiveMessage = POSITIVE_FEEDBACK[currentIndex % POSITIVE_FEEDBACK.length];
 
   const handleRequestFinish = () => {
@@ -238,10 +274,30 @@ export function PracticeRunner({
           </h1>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
+          {/* Live Session XP */}
+          <div
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200/80 text-indigo-700 font-mono text-xs font-semibold tabular-nums"
+            title="Kinh nghiệm tích lũy trong phiên này"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>+{sessionQuestionXp} XP</span>
+          </div>
+
+          {/* Live Combo Indicator */}
+          {combo >= 2 && (
+            <div
+              key={combo}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 font-mono text-xs font-bold tabular-nums transition-transform duration-150"
+            >
+              <Flame className="w-3.5 h-3.5 text-amber-600" />
+              <span>Combo x{combo}</span>
+            </div>
+          )}
+
           {/* Timer Display */}
           <div
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border font-mono text-sm font-semibold tabular-nums ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-mono text-sm font-semibold tabular-nums ${
               isTimeLow
                 ? 'bg-amber-50 border-amber-300 text-amber-800'
                 : 'bg-slate-50 border-slate-200 text-slate-800'
@@ -254,11 +310,6 @@ export function PracticeRunner({
                 ? formatDuration(remainingSeconds)
                 : formatDuration(elapsedSeconds)}
             </span>
-            {isTimeLow && (
-              <span className="font-sans text-xs font-medium text-amber-700 hidden sm:inline">
-                Sắp hết giờ
-              </span>
-            )}
           </div>
 
           <button
@@ -361,31 +412,45 @@ export function PracticeRunner({
           })}
         </div>
 
-        {/* Immediate Feedback & Explanation */}
+        {/* Immediate Feedback + XP Breakdown + Explanation */}
         {isAnswered && (
           <div
-            className={`rounded-xl p-4 border space-y-1.5 ${
+            className={`rounded-xl p-4 border space-y-2 ${
               isCorrect
                 ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
                 : 'bg-red-50/70 border-red-200 text-red-950'
             }`}
           >
-            <div className="flex items-center gap-2 font-semibold text-sm">
-              {isCorrect ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{positiveMessage}</span>
-                </>
-              ) : (
-                <>
-                  <XCircle className="w-4 h-4 text-red-600 shrink-0" />
-                  <span>
-                    Chưa chính xác. Đáp án đúng là {currentQuestion.correctAnswer}. (Đã lưu vào danh
-                    sách câu cần ôn)
-                  </span>
-                </>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-semibold text-sm">
+                {isCorrect ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>{positiveMessage}</span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="w-4 h-4 text-red-600 shrink-0" />
+                    <span>
+                      Chưa chính xác. Đáp án đúng là {currentQuestion.correctAnswer}.
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {questionXpFeedback && (
+                <span className="text-xs font-mono font-semibold tabular-nums text-indigo-700 inline-flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5" />+{questionXpFeedback.baseXp} XP
+                  {questionXpFeedback.streakBonusXp > 0 && (
+                    <span className="text-amber-700">
+                      {' '}
+                      (+{questionXpFeedback.streakBonusXp} XP thưởng chuỗi 5 đúng)
+                    </span>
+                  )}
+                </span>
               )}
             </div>
+
             {currentQuestion.explanation && (
               <p className="text-sm text-slate-700 leading-relaxed pl-6">
                 <span className="font-semibold text-slate-900">Giải thích: </span>
@@ -478,7 +543,7 @@ export function PracticeRunner({
         open={confirmExitOpen}
         onClose={() => setConfirmExitOpen(false)}
         title="Thoát phiên luyện tập?"
-        message="Phiên luyện tập hiện tại sẽ dừng lại và không tính vào lịch sử hoàn thành bài. Các câu bạn đã trả lời vẫn được lưu thống kê câu sai."
+        message="Phiên luyện tập hiện tại sẽ dừng lại và không tính vào lịch sử hoàn thành bài. XP và thống kê của các câu bạn đã trả lời vẫn được lưu lại."
         confirmLabel="Thoát phiên"
         onConfirm={() => {
           finishedRef.current = true;

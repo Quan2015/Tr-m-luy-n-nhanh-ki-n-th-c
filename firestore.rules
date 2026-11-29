@@ -1,0 +1,484 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =====================================================
+    // Global Hardened Primitives
+    // =====================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidAvatar(val) {
+      return val is string
+        && val.size() <= 20
+        && val in ['scholar', 'rocket', 'compass', 'brain', 'flame', 'trophy', 'book', 'spark'];
+    }
+
+    function isValidDefaultCount(val) {
+      return val is string && val.size() <= 10 && val in ['5', '10', '15', 'all'];
+    }
+
+    function isValidDefaultTime(val) {
+      return val is number && val in [0, 180, 300, 600];
+    }
+
+    function isValidOptionKey(val) {
+      return val is string && val.size() == 1 && val in ['A', 'B', 'C', 'D'];
+    }
+
+    function isValidMode(val) {
+      return val is string && val.size() <= 20 && val in ['normal', 'wrong_only', 'mixed', 'retry_wrong'];
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 128));
+    }
+
+    function isBoundedMapList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || arr[0] is map);
+    }
+
+    // =====================================================
+    // Validation Blueprints (Anti-Update-Gap)
+    // =====================================================
+
+    function userAccountAllowedKeys() {
+      return [
+        'ownerId',
+        'email',
+        'displayName',
+        'avatarId',
+        'xp',
+        'level',
+        'streakCurrent',
+        'streakLongest',
+        'lastStudyDate',
+        'defaultQuestionCount',
+        'defaultTimeLimit',
+        'userCreatedTopicsCount',
+        'userCreatedQuestionsCount',
+        'fixedMistakesCount',
+        'conqueredTopicIds',
+        'bestSessionCorrect',
+        'longestSessionSeconds',
+        'highestAccuracy',
+        'bestCombo',
+        'studyCalendar',
+        'achievements',
+        'dailyQuestsDate',
+        'dailyQuests',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(userAccountAllowedKeys())
+        && data.keys().hasOnly(userAccountAllowedKeys())
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.email is string && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && isValidAvatar(data.avatarId)
+        && data.xp is number && data.xp >= 0 && data.xp <= 10000000
+        && data.level is number && data.level >= 1 && data.level <= 10000
+        && data.streakCurrent is number && data.streakCurrent >= 0 && data.streakCurrent <= 36500
+        && data.streakLongest is number && data.streakLongest >= 0 && data.streakLongest <= 36500
+        && data.lastStudyDate is string && data.lastStudyDate.size() <= 10
+        && isValidDefaultCount(data.defaultQuestionCount)
+        && isValidDefaultTime(data.defaultTimeLimit)
+        && data.userCreatedTopicsCount is number && data.userCreatedTopicsCount >= 0
+        && data.userCreatedQuestionsCount is number && data.userCreatedQuestionsCount >= 0
+        && data.fixedMistakesCount is number && data.fixedMistakesCount >= 0
+        && isBoundedStringList(data.conqueredTopicIds, 200)
+        && data.bestSessionCorrect is number && data.bestSessionCorrect >= 0
+        && data.longestSessionSeconds is number && data.longestSessionSeconds >= 0
+        && data.highestAccuracy is number && data.highestAccuracy >= 0 && data.highestAccuracy <= 100
+        && data.bestCombo is number && data.bestCombo >= 0
+        && data.studyCalendar is map && data.studyCalendar.size() <= 400
+        && data.achievements is map && data.achievements.size() <= 50
+        && data.dailyQuestsDate is string && data.dailyQuestsDate.size() <= 10
+        && isBoundedMapList(data.dailyQuests, 10)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function subjectAllowedKeys() {
+      return ['ownerId', 'name', 'description', 'createdAt', 'updatedAt'];
+    }
+
+    function isValidSubject(data, userId) {
+      return data.keys().hasAll(subjectAllowedKeys())
+        && data.keys().hasOnly(subjectAllowedKeys())
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.description is string && data.description.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function topicAllowedKeys() {
+      return ['ownerId', 'subjectId', 'name', 'description', 'createdAt', 'updatedAt'];
+    }
+
+    function isValidTopic(data, userId) {
+      return data.keys().hasAll(topicAllowedKeys())
+        && data.keys().hasOnly(topicAllowedKeys())
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.subjectId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.description is string && data.description.size() <= 600
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function questionAllowedKeys() {
+      return [
+        'ownerId',
+        'topicId',
+        'content',
+        'optionA',
+        'optionB',
+        'optionC',
+        'optionD',
+        'correctAnswer',
+        'explanation',
+        'totalAttempts',
+        'wrongCount',
+        'correctCount',
+        'consecutiveCorrect',
+        'lastPracticedAt',
+        'lastCorrectAt',
+        'lastWrongAt',
+        'needsReview',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function isValidQuestion(data, userId) {
+      return data.keys().hasAll(questionAllowedKeys())
+        && data.keys().hasOnly(questionAllowedKeys())
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.topicId)
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 1000
+        && data.optionA is string && data.optionA.size() >= 1 && data.optionA.size() <= 400
+        && data.optionB is string && data.optionB.size() >= 1 && data.optionB.size() <= 400
+        && data.optionC is string && data.optionC.size() >= 1 && data.optionC.size() <= 400
+        && data.optionD is string && data.optionD.size() >= 1 && data.optionD.size() <= 400
+        && isValidOptionKey(data.correctAnswer)
+        && data.explanation is string && data.explanation.size() <= 1000
+        && data.totalAttempts is number && data.totalAttempts >= 0
+        && data.wrongCount is number && data.wrongCount >= 0
+        && data.correctCount is number && data.correctCount >= 0
+        && data.consecutiveCorrect is number && data.consecutiveCorrect >= 0
+        && data.lastPracticedAt is string && data.lastPracticedAt.size() <= 40
+        && data.lastCorrectAt is string && data.lastCorrectAt.size() <= 40
+        && data.lastWrongAt is string && data.lastWrongAt.size() <= 40
+        && data.needsReview is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function sessionAllowedKeys() {
+      return [
+        'ownerId',
+        'topicId',
+        'topicName',
+        'subjectName',
+        'mode',
+        'totalQuestions',
+        'answeredCount',
+        'correctCount',
+        'wrongCount',
+        'unansweredCount',
+        'accuracy',
+        'timeLimitSeconds',
+        'timeSpentSeconds',
+        'timedOut',
+        'xpEarned',
+        'maxCombo',
+        'completedAt',
+        'questionResults',
+        'createdAt'
+      ];
+    }
+
+    function isValidSession(data, userId) {
+      return data.keys().hasAll(sessionAllowedKeys())
+        && data.keys().hasOnly(sessionAllowedKeys())
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.topicId)
+        && data.topicName is string && data.topicName.size() >= 1 && data.topicName.size() <= 160
+        && data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120
+        && isValidMode(data.mode)
+        && data.totalQuestions is number && data.totalQuestions >= 0 && data.totalQuestions <= 500
+        && data.answeredCount is number && data.answeredCount >= 0 && data.answeredCount <= 500
+        && data.correctCount is number && data.correctCount >= 0 && data.correctCount <= 500
+        && data.wrongCount is number && data.wrongCount >= 0 && data.wrongCount <= 500
+        && data.unansweredCount is number && data.unansweredCount >= 0 && data.unansweredCount <= 500
+        && data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100
+        && data.timeLimitSeconds is number && data.timeLimitSeconds >= 0 && data.timeLimitSeconds <= 86400
+        && data.timeSpentSeconds is number && data.timeSpentSeconds >= 0 && data.timeSpentSeconds <= 86400
+        && data.timedOut is bool
+        && data.xpEarned is number && data.xpEarned >= 0 && data.xpEarned <= 100000
+        && data.maxCombo is number && data.maxCombo >= 0 && data.maxCombo <= 500
+        && data.completedAt is string && data.completedAt.size() >= 1 && data.completedAt.size() <= 40
+        && isBoundedMapList(data.questionResults, 200)
+        && data.createdAt is timestamp;
+    }
+
+    // =====================================================
+    // Collection Rules
+    // =====================================================
+
+    match /users/{userId} {
+      // PII strictly isolated to verified owner; listing /users is forbidden
+      allow get: if isOwner(userId)
+        && isValidId(userId)
+        && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update profile identity
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatarId', 'email', 'updatedAt']) ||
+          // Action 2: Update default practice settings
+          incoming().diff(existing()).affectedKeys().hasOnly(['defaultQuestionCount', 'defaultTimeLimit', 'updatedAt']) ||
+          // Action 3: Sync gamification, XP, streak, quests, records, and preferences
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'avatarId',
+            'email',
+            'xp',
+            'level',
+            'streakCurrent',
+            'streakLongest',
+            'lastStudyDate',
+            'defaultQuestionCount',
+            'defaultTimeLimit',
+            'userCreatedTopicsCount',
+            'userCreatedQuestionsCount',
+            'fixedMistakesCount',
+            'conqueredTopicIds',
+            'bestSessionCorrect',
+            'longestSessionSeconds',
+            'highestAccuracy',
+            'bestCombo',
+            'studyCalendar',
+            'achievements',
+            'dailyQuestsDate',
+            'dailyQuests',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+
+      // Subcollection: Subjects
+      match /subjects/{subjectId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(subjectId)
+          && (resource == null || existing().ownerId == request.auth.uid)
+          && parentUserExists(userId);
+
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(subjectId)
+          && isValidSubject(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(subjectId)
+          && isValidSubject(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'updatedAt'])
+          && parentUserExists(userId);
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(subjectId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+      }
+
+      // Subcollection: Topics
+      match /topics/{topicId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(topicId)
+          && (resource == null || existing().ownerId == request.auth.uid)
+          && parentUserExists(userId);
+
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(topicId)
+          && isValidTopic(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId)
+          && exists(/databases/$(database)/documents/users/$(userId)/subjects/$(incoming().subjectId));
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(topicId)
+          && isValidTopic(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'name', 'description', 'updatedAt'])
+          && parentUserExists(userId)
+          && exists(/databases/$(database)/documents/users/$(userId)/subjects/$(incoming().subjectId));
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(topicId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+      }
+
+      // Subcollection: Questions (with inline mastery stats)
+      match /questions/{questionId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(questionId)
+          && (resource == null || existing().ownerId == request.auth.uid)
+          && parentUserExists(userId);
+
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(questionId)
+          && isValidQuestion(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId)
+          && exists(/databases/$(database)/documents/users/$(userId)/topics/$(incoming().topicId));
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(questionId)
+          && isValidQuestion(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId)
+          && exists(/databases/$(database)/documents/users/$(userId)/topics/$(incoming().topicId))
+          && (
+            // Action 1: Edit question content & options
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'topicId', 'content', 'optionA', 'optionB', 'optionC', 'optionD', 'correctAnswer', 'explanation', 'updatedAt'
+            ]) ||
+            // Action 2: Record answer statistics
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalAttempts', 'wrongCount', 'correctCount', 'consecutiveCorrect', 'lastPracticedAt', 'lastCorrectAt', 'lastWrongAt', 'needsReview', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(questionId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+      }
+
+      // Subcollection: Practice Sessions (Immutable Append-Only)
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && (resource == null || existing().ownerId == request.auth.uid)
+          && parentUserExists(userId);
+
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isValidSession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+
+        // Terminal State Locking: completed sessions cannot be modified
+        allow update: if false;
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+      }
+    }
+  }
+}

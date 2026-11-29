@@ -1,59 +1,118 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { User as FirebaseUser } from 'firebase/auth';
 import {
   ArrowRight,
   BookOpen,
-  FolderKanban,
+  Check,
+  Cloud,
+  Edit2,
+  Flame,
+  LogIn,
+  MailCheck,
   Play,
+  RefreshCw,
   RotateCcw,
-  Settings,
-  Zap,
+  Sparkles,
+  UserPlus,
+  X,
 } from 'lucide-react';
-import { AppData, AppView, PracticeMode } from '../types';
-import { formatShortDate, getQuestionMasteryStatus } from '../utils/practiceEngine';
+import { AuthModalMode } from '../components/auth/AuthModal';
+import { ChangeBannerModal } from '../components/dashboard/ChangeBannerModal';
+import { DashboardBanner } from '../components/dashboard/DashboardBanner';
+import { AvatarIcon } from '../components/gamification/AvatarIcon';
+import { DailyQuestsWidget } from '../components/gamification/DailyQuestsWidget';
+import { StudyCalendarWidget } from '../components/gamification/StudyCalendarWidget';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Modal } from '../components/ui/Modal';
+import { CloudSyncStatus } from '../hooks/useAppStore';
+import {
+  DashboardBannerConfig,
+  loadDashboardBanner,
+  saveDashboardBanner,
+} from '../services/bannerStorage';
+import { AppData, AppView, AvatarId, PracticeMode } from '../types';
+import {
+  computeLevelInfo,
+  formatVietnameseToday,
+  getTimeGreeting,
+} from '../utils/gamificationEngine';
+import { formatShortDate, getQuestionMasteryStatus } from '../utils/practiceEngine';
 
 interface DashboardPageProps {
   data: AppData;
+  authUser: FirebaseUser | null;
+  cloudSyncStatus: CloudSyncStatus;
   onNavigate: (view: AppView) => void;
   onOpenTopicQuestions: (topicId: string) => void;
   onStartPracticeSetup: (topicId?: string, mode?: PracticeMode) => void;
+  onUpdateProfile: (displayName: string, avatarId: AvatarId) => void;
+  onOpenAuth: (mode: AuthModalMode) => void;
+  onResendVerification: () => void;
+  onRecheckVerification: () => void;
 }
 
 export function DashboardPage({
   data,
+  authUser,
+  cloudSyncStatus,
   onNavigate,
   onOpenTopicQuestions,
   onStartPracticeSetup,
+  onUpdateProfile,
+  onOpenAuth,
+  onResendVerification,
+  onRecheckVerification,
 }: DashboardPageProps) {
+  const [editingName, setEditingName] = useState(false);
+  const [draftName, setDraftName] = useState(data.profile.displayName);
+  const [questsModalOpen, setQuestsModalOpen] = useState(false);
+  const [banner, setBanner] = useState<DashboardBannerConfig>(() => loadDashboardBanner());
+  const [bannerModalOpen, setBannerModalOpen] = useState(false);
+
+  const handleApplyBanner = (next: DashboardBannerConfig) => {
+    setBanner(next);
+    saveDashboardBanner(next);
+  };
+
   const subjectMap = useMemo(
     () => new Map(data.subjects.map((s) => [s.id, s])),
     [data.subjects]
   );
 
-  const metrics = useMemo(() => {
-    const totalSubjects = data.subjects.length;
-    const totalTopics = data.topics.length;
-    const totalQuestions = data.questions.length;
+  const levelInfo = useMemo(() => computeLevelInfo(data.xp), [data.xp]);
 
-    let practicedQuestions = 0;
-    let everWrongQuestions = 0;
+  const totalStudyDays = useMemo(
+    () =>
+      Object.values(data.studyCalendar).filter((entry) => entry.sessionsCount > 0).length,
+    [data.studyCalendar]
+  );
+
+  const metrics = useMemo(() => {
+    const totalQuestions = data.questions.length;
+    const totalSessions = data.sessionHistory.length;
+
+    let totalAttempts = 0;
+    let totalCorrect = 0;
     let needsReviewQuestions = 0;
 
     for (const q of data.questions) {
       const stat = data.questionStats[q.id];
-      if (stat && stat.totalAttempts > 0) practicedQuestions += 1;
-      if (stat && stat.wrongCount > 0) everWrongQuestions += 1;
+      if (stat) {
+        totalAttempts += stat.totalAttempts;
+        totalCorrect += stat.correctCount;
+      }
       if (getQuestionMasteryStatus(stat) === 'needs_review') {
         needsReviewQuestions += 1;
       }
     }
 
+    const accuracy =
+      totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : null;
+
     return {
-      totalSubjects,
-      totalTopics,
       totalQuestions,
-      practicedQuestions,
-      everWrongQuestions,
+      totalSessions,
+      accuracy,
       needsReviewQuestions,
     };
   }, [data]);
@@ -91,262 +150,442 @@ export function DashboardPage({
     });
   }, [data, subjectMap]);
 
-  // "Tiếp tục học" curated priority list:
-  // 1) Topics with questions needing review
-  // 2) Recently practiced topics
-  // 3) Topics with unpracticed questions
-  const continueItems = useMemo(() => {
-    const items: Array<{
-      reason: string;
-      mode: PracticeMode;
-      ctaLabel: string;
-      info: (typeof topicInsights)[number];
-    }> = [];
-    const seen = new Set<string>();
+  const recentTopics = useMemo(
+    () =>
+      [...topicInsights]
+        .filter((i) => i.lastPracticedAt && i.questionCount > 0)
+        .sort((a, b) => Date.parse(b.lastPracticedAt!) - Date.parse(a.lastPracticedAt!))
+        .slice(0, 3),
+    [topicInsights]
+  );
 
-    const withWrong = [...topicInsights]
-      .filter((i) => i.needsReviewCount > 0 && i.questionCount > 0)
-      .sort((a, b) => b.needsReviewCount - a.needsReviewCount);
+  const topicsToImprove = useMemo(
+    () =>
+      [...topicInsights]
+        .filter((i) => i.needsReviewCount > 0 && i.questionCount > 0)
+        .sort((a, b) => b.needsReviewCount - a.needsReviewCount)
+        .slice(0, 3),
+    [topicInsights]
+  );
 
-    for (const info of withWrong) {
-      if (items.length >= 3) break;
-      seen.add(info.topic.id);
-      items.push({
-        reason: `${info.needsReviewCount} câu thường sai cần củng cố`,
-        mode: 'wrong_only',
-        ctaLabel: 'Ôn câu sai',
-        info,
-      });
+  const greeting = getTimeGreeting();
+  const todayLabel = formatVietnameseToday();
+
+  const handleSaveInlineName = () => {
+    const trimmed = draftName.trim();
+    if (trimmed) {
+      onUpdateProfile(trimmed, data.profile.avatarId);
+    } else {
+      setDraftName(data.profile.displayName);
     }
-
-    const recent = [...topicInsights]
-      .filter((i) => i.lastPracticedAt && !seen.has(i.topic.id) && i.questionCount > 0)
-      .sort((a, b) => Date.parse(b.lastPracticedAt!) - Date.parse(a.lastPracticedAt!));
-
-    for (const info of recent) {
-      if (items.length >= 3) break;
-      seen.add(info.topic.id);
-      items.push({
-        reason: `Luyện gần nhất ngày ${formatShortDate(info.lastPracticedAt)}`,
-        mode: 'normal',
-        ctaLabel: 'Luyện ngay',
-        info,
-      });
-    }
-
-    const unpracticed = topicInsights.filter(
-      (i) => i.unpracticedCount > 0 && !seen.has(i.topic.id) && i.questionCount > 0
-    );
-
-    for (const info of unpracticed) {
-      if (items.length >= 3) break;
-      seen.add(info.topic.id);
-      items.push({
-        reason: `${info.unpracticedCount} câu hỏi chưa ôn`,
-        mode: 'normal',
-        ctaLabel: 'Luyện ngay',
-        info,
-      });
-    }
-
-    return items;
-  }, [topicInsights]);
-
-  const statCards = [
-    { label: 'Tổng số môn học', value: metrics.totalSubjects, sub: 'Môn đang quản lý' },
-    { label: 'Tổng số chủ đề', value: metrics.totalTopics, sub: 'Bộ câu hỏi hiện có' },
-    { label: 'Tổng số câu hỏi', value: metrics.totalQuestions, sub: 'Trong thư viện' },
-    { label: 'Câu đã luyện', value: metrics.practicedQuestions, sub: 'Đã từng trả lời' },
-    { label: 'Câu từng sai', value: metrics.everWrongQuestions, sub: 'Ghi nhận lịch sử' },
-    {
-      label: 'Cần ôn tập',
-      value: metrics.needsReviewQuestions,
-      sub: 'Ưu tiên luyện lại',
-      highlight: metrics.needsReviewQuestions > 0,
-    },
-  ];
+    setEditingName(false);
+  };
 
   return (
-    <div className="space-y-8">
-      {/* Header Banner */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 sm:p-7 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
-              <Zap className="w-5 h-5" />
+    <div className="space-y-6">
+      {/* Top Customizable Banner (replaces old header & removes "Bắt đầu luyện tập" button) */}
+      <DashboardBanner
+        banner={banner}
+        greeting={greeting}
+        displayName={data.profile.displayName}
+        todayLabel={todayLabel}
+        onOpenChangeBanner={() => setBannerModalOpen(true)}
+        onOpenSettings={() => onNavigate('settings')}
+      />
+
+      {/* Cloud Account / Email Verification Strip */}
+      {!authUser ? (
+        <section className="bg-white border border-slate-200 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <Cloud className="w-4 h-4" />
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Trạm Luyện Nhanh Kiến Thức
-            </h1>
-          </div>
-          <p className="text-sm sm:text-base text-slate-600">
-            Ôn nhanh – Nhớ lâu – Tự tin kiểm tra. Tự quản lý bộ câu hỏi theo môn học và tập trung
-            vào những câu bạn dễ nhầm nhất.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => onStartPracticeSetup(undefined, 'normal')}
-            disabled={metrics.totalQuestions === 0}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-          >
-            <Play className="w-4 h-4" />
-            <span>Bắt đầu luyện tập</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('library')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-          >
-            <FolderKanban className="w-4 h-4 text-slate-500" />
-            <span>Thư viện câu hỏi</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('settings')}
-            aria-label="Mở cài đặt"
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-          >
-            <Settings className="w-4 h-4 text-slate-500" />
-            <span className="hidden sm:inline">Cài đặt</span>
-          </button>
-        </div>
-      </section>
-
-      {/* 6 KPI Stat Cards */}
-      <section aria-label="Tổng quan dữ liệu học tập">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-          {statCards.map((card) => (
-            <div
-              key={card.label}
-              className={`bg-white border rounded-xl p-4 ${
-                card.highlight ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200'
-              }`}
-            >
-              <p className="text-xs font-medium text-slate-500 truncate">{card.label}</p>
-              <p
-                className={`mt-2 text-2xl font-bold font-mono tabular-nums ${
-                  card.highlight ? 'text-amber-700' : 'text-slate-900'
-                }`}
-              >
-                {card.value}
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900">
+                Đồng bộ dữ liệu học tập với tài khoản cá nhân
               </p>
-              <p className="mt-1 text-xs text-slate-500 truncate">{card.sub}</p>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Đăng nhập để sao lưu câu hỏi, XP, chuỗi ngày học và huy hiệu trên nhiều thiết bị
+                (bạn vẫn có thể học ngoại tuyến mà không cần tài khoản).
+              </p>
             </div>
-          ))}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenAuth('login')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-colors whitespace-nowrap"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Đăng nhập</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenAuth('signup')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors whitespace-nowrap"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Đăng ký</span>
+            </button>
+          </div>
+        </section>
+      ) : cloudSyncStatus === 'unverified' ? (
+        <section className="bg-amber-50 border border-amber-200 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <MailCheck className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-amber-950">
+                Xác minh email để kích hoạt đồng bộ đám mây
+              </p>
+              <p className="text-xs text-amber-800 mt-0.5">
+                Chúng tôi đã gửi liên kết xác minh tới{' '}
+                <span className="font-medium">{authUser.email}</span>. Dữ liệu học tập vẫn đang
+                được lưu an toàn trên trình duyệt của bạn.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onRecheckVerification}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium transition-colors whitespace-nowrap"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Tôi đã xác minh</span>
+            </button>
+            <button
+              type="button"
+              onClick={onResendVerification}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-amber-300 bg-white hover:bg-amber-50 text-amber-900 text-xs font-medium transition-colors whitespace-nowrap"
+            >
+              <span>Gửi lại email</span>
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Personal Learning Profile Card */}
+      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          {/* Left: Avatar + Editable Name + Level */}
+          <div className="flex items-center gap-4 min-w-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('profile')}
+              title="Mở trang hồ sơ để đổi biểu tượng đại diện"
+              className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              <AvatarIcon avatarId={data.profile.avatarId} size="lg" />
+            </button>
+
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2">
+                {editingName ? (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={draftName}
+                      maxLength={40}
+                      autoFocus
+                      onChange={(e) => setDraftName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleSaveInlineName();
+                        if (e.key === 'Escape') {
+                          setDraftName(data.profile.displayName);
+                          setEditingName(false);
+                        }
+                      }}
+                      className="px-2.5 py-1 text-sm font-semibold text-slate-900 bg-white border border-indigo-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-48 sm:w-56"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSaveInlineName}
+                      aria-label="Lưu tên"
+                      className="p-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftName(data.profile.displayName);
+                        setEditingName(false);
+                      }}
+                      aria-label="Hủy sửa tên"
+                      className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <h2 className="text-lg font-bold text-slate-900 truncate">
+                      {data.profile.displayName}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftName(data.profile.displayName);
+                        setEditingName(true);
+                      }}
+                      aria-label="Chỉnh sửa tên hồ sơ"
+                      title="Sửa tên hiển thị"
+                      className="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors shrink-0"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-slate-600">
+                <span className="font-semibold text-indigo-700">
+                  Level {levelInfo.level} · {levelInfo.title}
+                </span>
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                <span className="tabular-nums">Tổng {totalStudyDays} ngày học</span>
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                <span className="inline-flex items-center gap-1 font-medium text-amber-700 tabular-nums">
+                  <Flame className="w-3.5 h-3.5 text-amber-500" />
+                  Streak {data.streak.current} ngày
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: XP Progress Bar */}
+          <div className="lg:w-[360px] shrink-0 space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-slate-700 inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                Tiến độ lên Level {levelInfo.level + 1}
+              </span>
+              <span className="font-mono font-bold tabular-nums text-indigo-700">
+                {levelInfo.totalXp} XP
+              </span>
+            </div>
+            <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-indigo-600 to-indigo-400 rounded-full transition-all duration-300"
+                style={{ width: `${levelInfo.progressPercent}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono tabular-nums">
+              <span>
+                {levelInfo.xpInCurrentLevel}/{levelInfo.xpNeededForNext} XP
+              </span>
+              <span>Còn {levelInfo.xpRemaining} XP nữa</span>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Continue Learning Section */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">Tiếp tục học</h2>
-            <p className="text-sm text-slate-500 mt-0.5">
-              Gợi ý chủ đề nên ôn ngay dựa trên lịch sử trả lời và các câu chưa luyện của bạn.
+      {/* 6 Core Dashboard Metric Widgets */}
+      <section aria-label="Chỉ số học tập thực tế">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            <p className="text-xs font-medium text-slate-500">Tổng câu hỏi</p>
+            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900">
+              {metrics.totalQuestions}
+            </p>
+            <p className="mt-1 text-xs text-slate-500 tabular-nums">
+              {data.topics.length} chủ đề
             </p>
           </div>
-          {metrics.needsReviewQuestions > 0 && (
+
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            <p className="text-xs font-medium text-slate-500">Tổng lượt luyện</p>
+            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900">
+              {metrics.totalSessions}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">Phiên hoàn thành</p>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            <p className="text-xs font-medium text-slate-500">Tỷ lệ chính xác</p>
+            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-emerald-700">
+              {metrics.accuracy !== null ? `${metrics.accuracy}%` : '—'}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              {metrics.accuracy !== null ? 'Trung bình thực tế' : 'Chưa có lượt trả lời'}
+            </p>
+          </div>
+
+          <div
+            className={`bg-white border rounded-xl p-4 ${
+              metrics.needsReviewQuestions > 0
+                ? 'border-amber-300 bg-amber-50/25'
+                : 'border-slate-200'
+            }`}
+          >
+            <p className="text-xs font-medium text-slate-500">Câu cần ôn</p>
+            <p
+              className={`mt-2 text-2xl font-bold font-mono tabular-nums ${
+                metrics.needsReviewQuestions > 0 ? 'text-amber-700' : 'text-slate-900'
+              }`}
+            >
+              {metrics.needsReviewQuestions}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">Ưu tiên ôn lại</p>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            <p className="text-xs font-medium text-slate-500">XP hiện tại</p>
+            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-indigo-700">
+              {data.xp}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">Level {levelInfo.level}</p>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            <p className="text-xs font-medium text-slate-500">Streak hiện tại</p>
+            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-amber-600">
+              {data.streak.current}
+            </p>
+            <p className="mt-1 text-xs text-slate-500 tabular-nums">
+              Dài nhất: {data.streak.longest} ngày
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Daily Quests + Study Calendar Row */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-6">
+          <DailyQuestsWidget
+            dailyQuests={data.dailyQuests}
+            compact
+            onViewAll={() => setQuestsModalOpen(true)}
+          />
+        </div>
+        <div className="lg:col-span-6">
+          <StudyCalendarWidget studyCalendar={data.studyCalendar} streak={data.streak} />
+        </div>
+      </section>
+
+      {/* Recent Topics & Topics Needing Improvement */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Chủ đề cần cải thiện */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Chủ đề cần cải thiện</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Ưu tiên ôn lại những chủ đề còn câu trả lời sai.
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => onNavigate('statistics')}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap shrink-0"
+              className="text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap"
             >
-              <span>Xem phân tích câu sai</span>
-              <ArrowRight className="w-4 h-4" />
+              Thống kê
             </button>
+          </div>
+
+          {topicsToImprove.length === 0 ? (
+            <div className="p-5 rounded-lg bg-slate-50 border border-slate-100 text-sm text-slate-600">
+              Hiện chưa có chủ đề nào tồn đọng câu sai. Hãy luyện tập một bộ câu hỏi để hệ thống
+              theo dõi điểm cần củng cố cho bạn.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {topicsToImprove.map((item) => (
+                <div
+                  key={item.topic.id}
+                  className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-500 truncate">
+                      {item.subjectName} ·{' '}
+                      <span className="text-amber-700 font-medium tabular-nums">
+                        {item.needsReviewCount} câu cần ôn
+                      </span>
+                    </p>
+                    <p className="text-sm font-semibold text-slate-900 truncate mt-0.5">
+                      {item.topic.name}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onStartPracticeSetup(item.topic.id, 'wrong_only')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium whitespace-nowrap shrink-0"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Ôn câu sai</span>
+                  </button>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 
-        {continueItems.length === 0 ? (
-          <EmptyState
-            icon={<BookOpen className="w-6 h-6" />}
-            title="Chưa có chủ đề sẵn sàng luyện tập"
-            description="Hãy tạo môn học, thêm chủ đề và câu hỏi trong Thư viện hoặc khôi phục bộ câu hỏi mẫu trong Cài đặt."
-            action={
-              <>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('library')}
-                  className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium whitespace-nowrap"
-                >
-                  Mở thư viện câu hỏi
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('settings')}
-                  className="px-4 py-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium whitespace-nowrap"
-                >
-                  Khôi phục dữ liệu mẫu
-                </button>
-              </>
-            }
-          />
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {continueItems.map(({ info, reason, mode, ctaLabel }) => (
-              <div
-                key={info.topic.id}
-                className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <span className="font-medium text-indigo-700">{info.subjectName}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">{info.questionCount} câu hỏi</span>
-                  </div>
-                  <h3 className="text-base font-semibold text-slate-900 leading-snug">
-                    {info.topic.name}
-                  </h3>
-                  <p
-                    className={`text-xs font-medium ${
-                      mode === 'wrong_only' ? 'text-amber-700' : 'text-slate-600'
-                    }`}
-                  >
-                    {reason}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => onStartPracticeSetup(info.topic.id, mode)}
-                    className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
-                      mode === 'wrong_only'
-                        ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                        : 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                    }`}
-                  >
-                    {mode === 'wrong_only' ? (
-                      <RotateCcw className="w-3.5 h-3.5" />
-                    ) : (
-                      <Play className="w-3.5 h-3.5" />
-                    )}
-                    <span>{ctaLabel}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenTopicQuestions(info.topic.id)}
-                    className="px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors whitespace-nowrap shrink-0"
-                  >
-                    Câu hỏi
-                  </button>
-                </div>
-              </div>
-            ))}
+        {/* Chủ đề gần đây */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Chủ đề luyện gần đây</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Tiếp tục nhanh các chủ đề bạn vừa ôn tập.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('history')}
+              className="text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap"
+            >
+              Xem lịch sử
+            </button>
           </div>
-        )}
+
+          {recentTopics.length === 0 ? (
+            <div className="p-5 rounded-lg bg-slate-50 border border-slate-100 text-sm text-slate-600">
+              Bạn chưa hoàn thành phiên luyện nào gần đây. Chọn một bộ câu hỏi bên dưới để bắt đầu
+              ngay nhé!
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {recentTopics.map((item) => (
+                <div
+                  key={item.topic.id}
+                  className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-500 truncate">
+                      {item.subjectName} · Luyện ngày {formatShortDate(item.lastPracticedAt)}
+                    </p>
+                    <p className="text-sm font-semibold text-slate-900 truncate mt-0.5">
+                      {item.topic.name}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onStartPracticeSetup(item.topic.id, 'normal')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium whitespace-nowrap shrink-0"
+                  >
+                    <Play className="w-3.5 h-3.5" />
+                    <span>Luyện tiếp</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* Topic Library Preview / Sample Sets Ready to Practice */}
+      {/* Ready-to-practice Study Sets */}
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">Bộ câu hỏi ôn tập</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Bộ câu hỏi sẵn sàng luyện tập</h2>
             <p className="text-sm text-slate-500 mt-0.5">
-              Mở và luyện tập ngay các chủ đề trong thư viện của bạn.
+              Mở luyện tập ngay hoặc chỉnh sửa câu hỏi trong thư viện của bạn.
             </p>
           </div>
           <button
@@ -354,12 +593,36 @@ export function DashboardPage({
             onClick={() => onNavigate('library')}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap shrink-0"
           >
-            <span>Quản lý tất cả</span>
+            <span>Mở thư viện</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        {topicInsights.length > 0 && (
+        {topicInsights.length === 0 ? (
+          <EmptyState
+            icon={<BookOpen className="w-6 h-6" />}
+            title="Chưa có bộ câu hỏi nào"
+            description="Hãy tạo môn học và chủ đề mới trong Thư viện hoặc khôi phục bộ câu hỏi mẫu trong Cài đặt."
+            action={
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('library')}
+                  className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium"
+                >
+                  Tạo chủ đề mới
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('settings')}
+                  className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium"
+                >
+                  Khôi phục dữ liệu mẫu
+                </button>
+              </>
+            }
+          />
+        ) : (
           <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
             {topicInsights.slice(0, 6).map((item) => (
               <div
@@ -396,7 +659,7 @@ export function DashboardPage({
                     onClick={() => onOpenTopicQuestions(item.topic.id)}
                     className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors whitespace-nowrap"
                   >
-                    Quản lý câu hỏi
+                    Câu hỏi
                   </button>
                   <button
                     type="button"
@@ -413,6 +676,24 @@ export function DashboardPage({
           </div>
         )}
       </section>
+
+      {/* Full Daily Quests Modal */}
+      <Modal
+        open={questsModalOpen}
+        onClose={() => setQuestsModalOpen(false)}
+        title="Nhiệm vụ học tập hôm nay"
+        description="Hoàn thành các mục tiêu nhỏ mỗi ngày để nhận thưởng XP một lần duy nhất trong ngày."
+        maxWidthClass="max-w-xl"
+      >
+        <DailyQuestsWidget dailyQuests={data.dailyQuests} compact={false} />
+      </Modal>
+
+      <ChangeBannerModal
+        open={bannerModalOpen}
+        currentBanner={banner}
+        onClose={() => setBannerModalOpen(false)}
+        onApplyBanner={handleApplyBanner}
+      />
     </div>
   );
 }

@@ -8,10 +8,12 @@ import {
   Play,
   Plus,
   Search,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
+import { AiGenerateQuestionsModal } from '../features/questions/AiGenerateQuestionsModal';
 import { SubjectFormModal } from '../features/subjects/SubjectFormModal';
 import { TopicFormModal } from '../features/topics/TopicFormModal';
 import { AppStore } from '../hooks/useAppStore';
@@ -43,6 +45,10 @@ export function LibraryPage({
   const [topicModalOpen, setTopicModalOpen] = useState(false);
   const [editingTopic, setEditingTopic] = useState<Topic | null>(null);
   const [deletingTopic, setDeletingTopic] = useState<Topic | null>(null);
+
+  // AI question generation modal state
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [aiTargetTopicId, setAiTargetTopicId] = useState<string | undefined>(undefined);
 
   const subjectMap = useMemo(
     () => new Map(data.subjects.map((s) => [s.id, s])),
@@ -122,6 +128,18 @@ export function LibraryPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            disabled={data.topics.length === 0}
+            onClick={() => {
+              setAiTargetTopicId(filteredTopics[0]?.id ?? data.topics[0]?.id);
+              setAiModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 disabled:opacity-50 disabled:cursor-not-allowed text-indigo-700 text-sm font-medium transition-colors whitespace-nowrap"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Tạo câu hỏi bằng AI</span>
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -370,6 +388,18 @@ export function LibraryPage({
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
+                      title="Tạo câu hỏi bằng AI cho chủ đề này"
+                      aria-label={`Tạo câu hỏi bằng AI cho ${topic.name}`}
+                      onClick={() => {
+                        setAiTargetTopicId(topic.id);
+                        setAiModalOpen(true);
+                      }}
+                      className="p-2 rounded-lg text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 transition-colors"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
                       title="Xuất chủ đề ra JSON"
                       aria-label={`Xuất chủ đề ${topic.name}`}
                       onClick={() => store.exportData('topic', topic.id, topic.name)}
@@ -470,6 +500,14 @@ export function LibraryPage({
             store.deleteTopic(deletingTopic.id);
           }
         }}
+      />
+      <AiGenerateQuestionsModal
+        open={aiModalOpen}
+        onClose={() => setAiModalOpen(false)}
+        subjects={data.subjects}
+        topics={data.topics}
+        defaultTopicId={aiTargetTopicId}
+        onSaveQuestions={(inputs) => store.addQuestionsBatch(inputs)}
       />
     </div>
   );

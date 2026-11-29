@@ -1,0 +1,453 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account profile, gamification state, preferences, and personal records.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Private account email address (PII, restricted to owner only)."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Learner display name."
+        },
+        "avatarId": {
+          "type": "string",
+          "enum": ["scholar", "rocket", "compass", "brain", "flame", "trophy", "book", "spark"],
+          "maxLength": 20,
+          "description": "Selected preset avatar identifier."
+        },
+        "xp": {
+          "type": "number",
+          "description": "Cumulative experience points."
+        },
+        "level": {
+          "type": "number",
+          "description": "Current learner level."
+        },
+        "streakCurrent": {
+          "type": "number",
+          "description": "Current consecutive study days streak."
+        },
+        "streakLongest": {
+          "type": "number",
+          "description": "Longest consecutive study days streak."
+        },
+        "lastStudyDate": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Local YYYY-MM-DD date string of last study day or empty string."
+        },
+        "defaultQuestionCount": {
+          "type": "string",
+          "enum": ["5", "10", "15", "all"],
+          "maxLength": 10,
+          "description": "Default number of questions per practice session."
+        },
+        "defaultTimeLimit": {
+          "type": "number",
+          "enum": [0, 180, 300, 600],
+          "description": "Default timer duration in seconds."
+        },
+        "userCreatedTopicsCount": {
+          "type": "number",
+          "description": "Count of user-created topics for achievement tracking."
+        },
+        "userCreatedQuestionsCount": {
+          "type": "number",
+          "description": "Count of user-created questions for achievement tracking."
+        },
+        "fixedMistakesCount": {
+          "type": "number",
+          "description": "Count of previously missed questions answered correctly."
+        },
+        "conqueredTopicIds": {
+          "type": "array",
+          "description": "Bounded list (max 200) of conquered topic IDs."
+        },
+        "bestSessionCorrect": {
+          "type": "number",
+          "description": "Highest number of correct answers in a single session."
+        },
+        "longestSessionSeconds": {
+          "type": "number",
+          "description": "Longest single practice session duration in seconds."
+        },
+        "highestAccuracy": {
+          "type": "number",
+          "description": "Highest session accuracy percentage (0-100)."
+        },
+        "bestCombo": {
+          "type": "number",
+          "description": "Highest consecutive correct answer combo."
+        },
+        "studyCalendar": {
+          "type": "object",
+          "description": "Map of YYYY-MM-DD to study day summary metrics (max 400 entries)."
+        },
+        "achievements": {
+          "type": "object",
+          "description": "Map of unlocked achievement IDs to unlock metadata (max 50 entries)."
+        },
+        "dailyQuestsDate": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Local YYYY-MM-DD date string for active daily quests."
+        },
+        "dailyQuests": {
+          "type": "array",
+          "description": "Bounded list (max 10) of daily quest progress objects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account document creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last account document update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "displayName",
+        "avatarId",
+        "xp",
+        "level",
+        "streakCurrent",
+        "streakLongest",
+        "lastStudyDate",
+        "defaultQuestionCount",
+        "defaultTimeLimit",
+        "userCreatedTopicsCount",
+        "userCreatedQuestionsCount",
+        "fixedMistakesCount",
+        "conqueredTopicIds",
+        "bestSessionCorrect",
+        "longestSessionSeconds",
+        "highestAccuracy",
+        "bestCombo",
+        "studyCalendar",
+        "achievements",
+        "dailyQuestsDate",
+        "dailyQuests",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SubjectDoc": {
+      "title": "SubjectDoc",
+      "description": "A study subject owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "description", "createdAt", "updatedAt"]
+    },
+    "TopicDoc": {
+      "title": "TopicDoc",
+      "description": "A study topic / quiz set belonging to a subject.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "subjectId", "name", "description", "createdAt", "updatedAt"]
+    },
+    "QuestionDoc": {
+      "title": "QuestionDoc",
+      "description": "A multiple-choice question with inline mastery statistics.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topicId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "optionA": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "optionB": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "optionC": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "optionD": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "correctAnswer": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D"],
+          "maxLength": 1
+        },
+        "explanation": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "totalAttempts": {
+          "type": "number"
+        },
+        "wrongCount": {
+          "type": "number"
+        },
+        "correctCount": {
+          "type": "number"
+        },
+        "consecutiveCorrect": {
+          "type": "number"
+        },
+        "lastPracticedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lastCorrectAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lastWrongAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "needsReview": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "topicId",
+        "content",
+        "optionA",
+        "optionB",
+        "optionC",
+        "optionD",
+        "correctAnswer",
+        "explanation",
+        "totalAttempts",
+        "wrongCount",
+        "correctCount",
+        "consecutiveCorrect",
+        "lastPracticedAt",
+        "lastCorrectAt",
+        "lastWrongAt",
+        "needsReview",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SessionDoc": {
+      "title": "SessionDoc",
+      "description": "Immutable record of a completed practice session.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topicId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topicName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "subjectName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["normal", "wrong_only", "mixed", "retry_wrong"],
+          "maxLength": 20
+        },
+        "totalQuestions": {
+          "type": "number"
+        },
+        "answeredCount": {
+          "type": "number"
+        },
+        "correctCount": {
+          "type": "number"
+        },
+        "wrongCount": {
+          "type": "number"
+        },
+        "unansweredCount": {
+          "type": "number"
+        },
+        "accuracy": {
+          "type": "number"
+        },
+        "timeLimitSeconds": {
+          "type": "number"
+        },
+        "timeSpentSeconds": {
+          "type": "number"
+        },
+        "timedOut": {
+          "type": "boolean"
+        },
+        "xpEarned": {
+          "type": "number"
+        },
+        "maxCombo": {
+          "type": "number"
+        },
+        "completedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "questionResults": {
+          "type": "array",
+          "description": "Bounded list (max 200) of answered question outcomes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "topicId",
+        "topicName",
+        "subjectName",
+        "mode",
+        "totalQuestions",
+        "answeredCount",
+        "correctCount",
+        "wrongCount",
+        "unansweredCount",
+        "accuracy",
+        "timeLimitSeconds",
+        "timeSpentSeconds",
+        "timedOut",
+        "xpEarned",
+        "maxCombo",
+        "completedAt",
+        "questionResults",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account profile, gamification state, preferences, and personal records."
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/SubjectDoc" },
+      "description": "User-owned study subjects."
+    },
+    "/users/{userId}/topics/{topicId}": {
+      "schema": { "$ref": "#/entities/TopicDoc" },
+      "description": "User-owned study topics referencing a subject."
+    },
+    "/users/{userId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/QuestionDoc" },
+      "description": "User-owned multiple-choice questions and inline attempt stats."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SessionDoc" },
+      "description": "Immutable completed practice session history records."
+    }
+  }
+}

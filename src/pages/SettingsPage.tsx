@@ -2,13 +2,18 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Cloud,
   Database,
   Download,
+  LogIn,
+  LogOut,
   RefreshCw,
   Trash2,
   Upload,
+  UserPlus,
   Zap,
 } from 'lucide-react';
+import { AuthModalMode } from '../components/auth/AuthModal';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { AppStore } from '../hooks/useAppStore';
 import {
@@ -20,10 +25,11 @@ import { ExportScope, QuestionCountOption, TimeLimitOption } from '../types';
 
 interface SettingsPageProps {
   store: AppStore;
+  onOpenAuth: (mode: AuthModalMode) => void;
 }
 
-export function SettingsPage({ store }: SettingsPageProps) {
-  const { data } = store;
+export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
+  const { data, authUser, cloudSyncStatus } = store;
 
   // Export options state
   const [exportScope, setExportScope] = useState<ExportScope>('all');
@@ -132,17 +138,80 @@ export function SettingsPage({ store }: SettingsPageProps) {
 
       {/* App Info & LocalStorage Stats */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-        <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
-            <Zap className="w-5 h-5" />
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+              <Zap className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Trạm Luyện Nhanh Kiến Thức</h2>
+              <p className="mt-1 text-sm text-slate-600 leading-relaxed">
+                Dữ liệu học tập luôn được lưu tự động trong trình duyệt (LocalStorage) để học mọi
+                lúc. Khi đăng nhập tài khoản Firebase, toàn bộ câu hỏi, XP, chuỗi ngày học và lịch
+                sử sẽ tự động đồng bộ lên đám mây.
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">Trạm Luyện Nhanh Kiến Thức</h2>
-            <p className="mt-1 text-sm text-slate-600 leading-relaxed">
-              Ứng dụng ôn tập trắc nghiệm cá nhân hoạt động trực tiếp trên trình duyệt, không cần
-              đăng nhập hay kết nối máy chủ. Toàn bộ bộ câu hỏi, lịch sử trả lời sai và tiến độ ôn
-              tập được lưu tự động trong LocalStorage.
+        </div>
+
+        {/* Cloud Sync Row */}
+        <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Cloud
+              className={`w-4 h-4 shrink-0 ${
+                authUser && cloudSyncStatus === 'synced' ? 'text-emerald-600' : 'text-slate-400'
+              }`}
+            />
+            <p className="text-xs text-slate-600 truncate">
+              {authUser ? (
+                <>
+                  Đang đăng nhập: <span className="font-semibold text-slate-900">{authUser.email}</span>
+                  {' · '}
+                  <span className="text-slate-500">
+                    {cloudSyncStatus === 'synced'
+                      ? 'Đã đồng bộ đám mây'
+                      : cloudSyncStatus === 'syncing'
+                        ? 'Đang đồng bộ...'
+                        : cloudSyncStatus === 'unverified'
+                          ? 'Chờ xác minh email'
+                          : 'Đang lưu cục bộ'}
+                  </span>
+                </>
+              ) : (
+                'Chưa liên kết tài khoản đám mây (đang dùng chế độ ngoại tuyến).'
+              )}
             </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {!authUser ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('login')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium whitespace-nowrap"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Đăng nhập</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('signup')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium whitespace-nowrap"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>Đăng ký</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void store.signOutUser()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium whitespace-nowrap"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Đăng xuất</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -365,13 +434,19 @@ export function SettingsPage({ store }: SettingsPageProps) {
             <div className="flex items-start gap-2.5 text-emerald-950">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <div className="text-sm">
-                <p className="font-semibold">Tệp hợp lệ và sẵn sàng nhập</p>
+                <p className="font-semibold">
+                  Tệp hợp lệ (Schema v{importPreview.summary.version}) và sẵn sàng nhập
+                </p>
                 <p className="mt-0.5 text-emerald-800 tabular-nums">
                   Tìm thấy {importPreview.summary.subjectCount} môn học,{' '}
                   {importPreview.summary.topicCount} chủ đề, {importPreview.summary.questionCount}{' '}
                   câu hỏi
                   {importPreview.summary.sessionCount > 0
-                    ? ` và ${importPreview.summary.sessionCount} phiên luyện tập.`
+                    ? `, ${importPreview.summary.sessionCount} phiên luyện`
+                    : ''}
+                  {importPreview.summary.xp > 0 ? `, ${importPreview.summary.xp} XP` : ''}
+                  {importPreview.summary.achievementCount > 0
+                    ? ` và ${importPreview.summary.achievementCount} huy hiệu.`
                     : '.'}
                 </p>
               </div>
@@ -439,7 +514,8 @@ export function SettingsPage({ store }: SettingsPageProps) {
             <div>
               <p className="text-sm font-medium text-red-700">Xóa toàn bộ dữ liệu</p>
               <p className="text-xs text-slate-500 mt-0.5">
-                Xóa sạch toàn bộ môn học, chủ đề, câu hỏi và lịch sử luyện tập trong trình duyệt.
+                Xóa sạch toàn bộ môn học, chủ đề, câu hỏi, XP, huy hiệu và lịch sử luyện tập trong
+                trình duyệt.
               </p>
             </div>
             <button
@@ -459,9 +535,16 @@ export function SettingsPage({ store }: SettingsPageProps) {
         open={confirmReplaceOpen}
         onClose={() => setConfirmReplaceOpen(false)}
         title="Thay thế toàn bộ dữ liệu hiện có?"
-        message="Toàn bộ môn học, chủ đề, câu hỏi và lịch sử học tập hiện tại sẽ bị ghi đè bởi nội dung từ tệp JSON này. Bạn có chắc chắn muốn tiếp tục?"
-        confirmLabel="Xác nhận thay thế"
+        message="Toàn bộ môn học, chủ đề, câu hỏi, XP, huy hiệu và lịch sử hiện tại sẽ bị ghi đè bởi tệp JSON này. Bạn có thể chọn sao lưu trước khi thay thế để an toàn."
+        confirmLabel="Thay thế ngay"
         onConfirm={() => handleApplyImport('replace')}
+        secondaryAction={{
+          label: 'Sao lưu rồi thay thế',
+          onClick: () => {
+            store.exportData('all', undefined, 'ban-sao-luu-truoc-khi-nhap');
+            handleApplyImport('replace');
+          },
+        }}
       />
 
       <ConfirmDialog

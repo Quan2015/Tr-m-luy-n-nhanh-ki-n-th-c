@@ -1,6 +1,11 @@
 import { AppData, Question, Subject, Topic } from '../types';
+import {
+  createDailyQuestsForDate,
+  createDefaultAchievementProgress,
+  createDefaultProfile,
+} from '../utils/gamificationEngine';
 
-export const DATA_SCHEMA_VERSION = 1;
+export const DATA_SCHEMA_VERSION = 2;
 
 export function createSampleData(): AppData {
   const baseDate = '2026-09-01T08:00:00.000Z';
@@ -557,6 +562,21 @@ export function createSampleData(): AppData {
     appSettings: {
       defaultQuestionCount: 10,
       defaultTimeLimit: 0,
+    },
+    profile: createDefaultProfile(),
+    xp: 0,
+    level: 1,
+    streak: { current: 0, longest: 0, lastStudyDate: null },
+    studyCalendar: {},
+    achievements: {},
+    achievementProgress: createDefaultAchievementProgress(),
+    dailyQuests: createDailyQuestsForDate(),
+    personalRecords: {
+      bestSessionCorrect: 0,
+      longestSessionSeconds: 0,
+      longestStreak: 0,
+      highestAccuracy: 0,
+      bestCombo: 0,
     },
   };
 }

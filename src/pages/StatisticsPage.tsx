@@ -317,6 +317,43 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
         </div>
       </section>
 
+      {/* Personal Records Board */}
+      <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div>
+          <h2 className="text-base font-semibold text-slate-900">Bảng thành tích cá nhân</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Tổng hợp các cột mốc tốt nhất đạt được trên thiết bị này.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/70">
+            <p className="text-xs text-slate-500">Đúng nhiều nhất / phiên</p>
+            <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900">
+              {data.personalRecords.bestSessionCorrect} câu
+            </p>
+          </div>
+          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/70">
+            <p className="text-xs text-slate-500">Phiên dài nhất</p>
+            <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900">
+              {formatDuration(data.personalRecords.longestSessionSeconds)}
+            </p>
+          </div>
+          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/70">
+            <p className="text-xs text-slate-500">Streak cao nhất</p>
+            <p className="mt-1 text-lg font-bold font-mono tabular-nums text-amber-700">
+              {data.personalRecords.longestStreak} ngày
+            </p>
+          </div>
+          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/70">
+            <p className="text-xs text-slate-500">Tổng XP tích lũy</p>
+            <p className="mt-1 text-lg font-bold font-mono tabular-nums text-indigo-700">
+              {data.xp} XP
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Charts Grid: Recent Accuracy Bar Chart + Topic Mastery Breakdown */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Recent Sessions Accuracy Chart */}

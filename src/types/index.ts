@@ -96,11 +96,104 @@ export interface PracticeSessionRecord {
   timedOut: boolean;
   completedAt: string;
   questionResults: SessionQuestionResult[];
+  // V2 fields (optional for V1 backward compatibility)
+  xpEarned?: number;
+  maxCombo?: number;
+  newlyUnlockedAchievementIds?: string[];
+  newRecordLabels?: string[];
 }
 
 export interface AppSettings {
   defaultQuestionCount: QuestionCountOption;
   defaultTimeLimit: TimeLimitOption;
+}
+
+// --- V2 GAMIFICATION & PERSONAL PROFILE TYPES ---
+
+export type AvatarId =
+  | 'scholar'
+  | 'rocket'
+  | 'compass'
+  | 'brain'
+  | 'flame'
+  | 'trophy'
+  | 'book'
+  | 'spark';
+
+export interface UserProfile {
+  displayName: string;
+  avatarId: AvatarId;
+  createdAt: string;
+}
+
+export interface StreakData {
+  current: number;
+  longest: number;
+  lastStudyDate: string | null; // Local YYYY-MM-DD
+}
+
+export interface StudyDayEntry {
+  date: string; // Local YYYY-MM-DD
+  sessionsCount: number;
+  questionsAnswered: number;
+  xpEarned: number;
+  studySeconds: number;
+}
+
+export type AchievementCategory = 'practice' | 'accuracy' | 'streak' | 'learning';
+
+export interface AchievementDefinition {
+  id: string;
+  title: string;
+  description: string;
+  conditionText: string;
+  category: AchievementCategory;
+  target: number;
+  iconKey: string;
+}
+
+export interface UnlockedAchievement {
+  id: string;
+  unlockedAt: string;
+}
+
+export interface AchievementProgressCounters {
+  userCreatedTopicsCount: number;
+  userCreatedQuestionsCount: number;
+  fixedMistakesCount: number;
+  conqueredTopicIds: string[];
+}
+
+export type DailyQuestId =
+  | 'dq_answer_5'
+  | 'dq_correct_3'
+  | 'dq_session_1'
+  | 'dq_review_wrong_3'
+  | 'dq_time_5m';
+
+export interface DailyQuestItem {
+  id: DailyQuestId;
+  title: string;
+  description: string;
+  target: number;
+  progress: number;
+  xpReward: number;
+  completed: boolean;
+  rewardClaimed: boolean;
+  completedAt: string | null;
+}
+
+export interface DailyQuestsState {
+  date: string; // Local YYYY-MM-DD
+  quests: DailyQuestItem[];
+}
+
+export interface PersonalRecords {
+  bestSessionCorrect: number;
+  longestSessionSeconds: number;
+  longestStreak: number;
+  highestAccuracy: number;
+  bestCombo: number;
 }
 
 export interface AppData {
@@ -111,6 +204,16 @@ export interface AppData {
   questionStats: Record<string, QuestionStat>;
   sessionHistory: PracticeSessionRecord[];
   appSettings: AppSettings;
+  // V2 Gamification & Profile fields
+  profile: UserProfile;
+  xp: number;
+  level: number;
+  streak: StreakData;
+  studyCalendar: Record<string, StudyDayEntry>;
+  achievements: Record<string, UnlockedAchievement>;
+  achievementProgress: AchievementProgressCounters;
+  dailyQuests: DailyQuestsState;
+  personalRecords: PersonalRecords;
 }
 
 export type ExportScope = 'all' | 'subject' | 'topic';
@@ -127,6 +230,15 @@ export interface ExportPayload {
     questionStats?: Record<string, QuestionStat>;
     sessionHistory?: PracticeSessionRecord[];
     appSettings?: AppSettings;
+    profile?: UserProfile;
+    xp?: number;
+    level?: number;
+    streak?: StreakData;
+    studyCalendar?: Record<string, StudyDayEntry>;
+    achievements?: Record<string, UnlockedAchievement>;
+    achievementProgress?: AchievementProgressCounters;
+    dailyQuests?: DailyQuestsState;
+    personalRecords?: PersonalRecords;
   };
 }
 
@@ -136,6 +248,9 @@ export type AppView =
   | 'questions'
   | 'practice'
   | 'statistics'
+  | 'achievements'
+  | 'history'
+  | 'profile'
   | 'settings';
 
 export type ToastType = 'success' | 'error' | 'info';
@@ -144,4 +259,11 @@ export interface ToastMessage {
   id: string;
   type: ToastType;
   message: string;
+}
+
+export interface LevelUpEvent {
+  previousLevel: number;
+  newLevel: number;
+  newTitle: string;
+  totalXp: number;
 }

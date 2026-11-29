@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import {
+  Award,
   CheckCircle2,
   Clock,
   Eye,
+  Flame,
   Home,
   RotateCcw,
   Sparkles,
+  Trophy,
   XCircle,
 } from 'lucide-react';
 import { PracticeSessionRecord } from '../../types';
+import { ACHIEVEMENT_DEFINITIONS } from '../../utils/gamificationEngine';
 import {
   formatDateTime,
   formatDuration,
@@ -31,11 +35,15 @@ export function PracticeSummaryView({
 }: PracticeSummaryViewProps) {
   const [reviewFilter, setReviewFilter] = useState<'wrong' | 'all'>('wrong');
 
-  const wrongResults = record.questionResults.filter(
-    (item) => !item.isCorrect
-  );
+  const wrongResults = record.questionResults.filter((item) => !item.isCorrect);
   const wrongQuestionIds = wrongResults.map((item) => item.questionId);
   const evaluation = getEvaluationMessage(record.accuracy);
+
+  const unlockedBadges = (record.newlyUnlockedAchievementIds ?? [])
+    .map((id) => ACHIEVEMENT_DEFINITIONS.find((def) => def.id === id))
+    .filter((def): def is (typeof ACHIEVEMENT_DEFINITIONS)[number] => Boolean(def));
+
+  const newRecords = record.newRecordLabels ?? [];
 
   const displayedResults =
     reviewFilter === 'wrong' ? wrongResults : record.questionResults;
@@ -122,7 +130,7 @@ export function PracticeSummaryView({
           </div>
         </div>
 
-        {/* Breakdown Bar & 4 Metrics */}
+        {/* V2 Gamification Highlights: XP + Combo + Breakdown */}
         <div className="space-y-3 pt-2 border-t border-slate-100">
           <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
             {record.correctCount > 0 && (
@@ -148,7 +156,25 @@ export function PracticeSummaryView({
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-1">
+            <div className="p-3.5 rounded-lg bg-gradient-to-br from-indigo-50 to-slate-50 border border-indigo-200/80">
+              <p className="text-xs text-indigo-700 inline-flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5" />
+                XP kiếm được
+              </p>
+              <p className="mt-1 text-xl font-bold font-mono tabular-nums text-indigo-800">
+                +{record.xpEarned ?? 0}
+              </p>
+            </div>
+            <div className="p-3.5 rounded-lg bg-amber-50/60 border border-amber-200/80">
+              <p className="text-xs text-amber-800 inline-flex items-center gap-1">
+                <Flame className="w-3.5 h-3.5" />
+                Combo cao nhất
+              </p>
+              <p className="mt-1 text-xl font-bold font-mono tabular-nums text-amber-800">
+                x{record.maxCombo ?? 0}
+              </p>
+            </div>
             <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80">
               <p className="text-xs text-slate-500">Điểm số</p>
               <p className="mt-1 text-xl font-bold font-mono tabular-nums text-slate-900">
@@ -175,6 +201,44 @@ export function PracticeSummaryView({
             </div>
           </div>
         </div>
+
+        {/* New Records & Unlocked Badges Celebration Strip */}
+        {(unlockedBadges.length > 0 || newRecords.length > 0) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+            {unlockedBadges.length > 0 && (
+              <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
+                <p className="text-xs font-semibold text-indigo-800 inline-flex items-center gap-1.5">
+                  <Award className="w-4 h-4 text-indigo-600" />
+                  <span>Huy hiệu mới mở khóa</span>
+                </p>
+                <div className="space-y-1.5">
+                  {unlockedBadges.map((badge) => (
+                    <div key={badge.id} className="text-sm">
+                      <span className="font-semibold text-slate-900">{badge.title}</span>
+                      <span className="text-xs text-slate-600"> — {badge.conditionText}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {newRecords.length > 0 && (
+              <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+                <p className="text-xs font-semibold text-amber-800 inline-flex items-center gap-1.5">
+                  <Trophy className="w-4 h-4 text-amber-600" />
+                  <span>Thành tích cá nhân mới</span>
+                </p>
+                <ul className="space-y-1 text-sm text-slate-800">
+                  {newRecords.map((label) => (
+                    <li key={label} className="font-medium">
+                      {label}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2.5 pt-2">
