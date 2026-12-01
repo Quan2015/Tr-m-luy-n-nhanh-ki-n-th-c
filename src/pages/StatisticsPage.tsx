@@ -150,8 +150,8 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Thống kê học tập</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Thống kê học tập</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Theo dõi tỷ lệ chính xác, chủ đề đã luyện và danh sách câu cần ưu tiên ôn lại.
           </p>
         </div>
@@ -181,8 +181,8 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Thống kê học tập</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Thống kê học tập</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Tổng hợp dữ liệu thực tế từ các phiên luyện tập đã lưu trên thiết bị của bạn.
           </p>
         </div>
@@ -199,107 +199,107 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
 
       {/* Overview KPI Strip */}
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">Tổng lượt luyện</p>
-          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tổng lượt luyện</p>
+          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
             {summary.totalSessions}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Phiên hoàn thành</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Phiên hoàn thành</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">Tổng lượt trả lời</p>
-          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tổng lượt trả lời</p>
+          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
             {summary.totalAnswered}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Câu đã làm</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Câu đã làm</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">Trả lời đúng</p>
-          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-emerald-700">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Trả lời đúng</p>
+          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
             {summary.totalCorrect}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Lượt chính xác</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Lượt chính xác</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">Trả lời sai</p>
-          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-red-600">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Trả lời sai</p>
+          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-red-600 dark:text-red-400">
             {summary.totalWrong}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Lượt cần lưu ý</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Lượt cần lưu ý</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">Tỷ lệ chính xác</p>
-          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-indigo-700">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tỷ lệ chính xác</p>
+          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-indigo-700 dark:text-indigo-300">
             {summary.overallAccuracy}%
           </p>
-          <p className="mt-1 text-xs text-slate-500">Trung bình chung</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Trung bình chung</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">Chủ đề đã luyện</p>
-          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Chủ đề đã luyện</p>
+          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
             {summary.practicedTopicsCount}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Trên {data.topics.length} chủ đề</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Trên {data.topics.length} chủ đề</p>
         </div>
       </section>
 
       {/* Highlights: Best & Most Wrong Topics */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex items-start justify-between gap-4">
           <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
               <Award className="w-4 h-4 shrink-0" />
               <span>Chủ đề kết quả tốt nhất</span>
             </div>
             {bestTopic ? (
               <>
-                <h2 className="text-base font-semibold text-slate-900 truncate">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
                   {bestTopic.topic.name}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {bestTopic.subjectName} · Chính xác{' '}
-                  <strong className="font-mono tabular-nums text-emerald-700">
+                  <strong className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                     {bestTopic.accuracy}%
                   </strong>{' '}
                   ({bestTopic.correct}/{bestTopic.attempts} lượt)
                 </p>
               </>
             ) : (
-              <p className="text-sm text-slate-500">Chưa có chủ đề nào đủ lượt trả lời.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Chưa có chủ đề nào đủ lượt trả lời.</p>
             )}
           </div>
           {bestTopic && (
             <button
               type="button"
               onClick={() => onStartPracticeSetup(bestTopic.topic.id, 'normal')}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0"
             >
               Luyện thêm
             </button>
           )}
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex items-start justify-between gap-4">
           <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>Chủ đề có nhiều câu sai nhất</span>
             </div>
             {mostWrongTopic ? (
               <>
-                <h2 className="text-base font-semibold text-slate-900 truncate">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
                   {mostWrongTopic.topic.name}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {mostWrongTopic.subjectName} ·{' '}
-                  <strong className="font-mono tabular-nums text-red-600">
+                  <strong className="font-mono tabular-nums text-red-600 dark:text-red-400">
                     {mostWrongTopic.wrong} lượt sai
                   </strong>{' '}
                   ({mostWrongTopic.wrongQuestionCount} câu từng sai)
                 </p>
               </>
             ) : (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
                 Tuyệt vời! Chưa có chủ đề nào ghi nhận câu trả lời sai.
               </p>
             )}
@@ -318,36 +318,36 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
       </section>
 
       {/* Personal Records Board */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Bảng thành tích cá nhân</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Bảng thành tích cá nhân</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Tổng hợp các cột mốc tốt nhất đạt được trên thiết bị này.
           </p>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/70">
-            <p className="text-xs text-slate-500">Đúng nhiều nhất / phiên</p>
-            <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900">
+          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800/80">
+            <p className="text-xs text-slate-500 dark:text-slate-400">Đúng nhiều nhất / phiên</p>
+            <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {data.personalRecords.bestSessionCorrect} câu
             </p>
           </div>
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/70">
-            <p className="text-xs text-slate-500">Phiên dài nhất</p>
-            <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900">
+          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800/80">
+            <p className="text-xs text-slate-500 dark:text-slate-400">Phiên dài nhất</p>
+            <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {formatDuration(data.personalRecords.longestSessionSeconds)}
             </p>
           </div>
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/70">
-            <p className="text-xs text-slate-500">Streak cao nhất</p>
-            <p className="mt-1 text-lg font-bold font-mono tabular-nums text-amber-700">
+          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800/80">
+            <p className="text-xs text-slate-500 dark:text-slate-400">Streak cao nhất</p>
+            <p className="mt-1 text-lg font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400">
               {data.personalRecords.longestStreak} ngày
             </p>
           </div>
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/70">
-            <p className="text-xs text-slate-500">Tổng XP tích lũy</p>
-            <p className="mt-1 text-lg font-bold font-mono tabular-nums text-indigo-700">
+          <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800/80">
+            <p className="text-xs text-slate-500 dark:text-slate-400">Tổng XP tích lũy</p>
+            <p className="mt-1 text-lg font-bold font-mono tabular-nums text-indigo-700 dark:text-indigo-300">
               {data.xp} XP
             </p>
           </div>
@@ -357,23 +357,23 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
       {/* Charts Grid: Recent Accuracy Bar Chart + Topic Mastery Breakdown */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Recent Sessions Accuracy Chart */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Tỷ lệ chính xác các lượt gần đây
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Hiển thị tối đa 10 phiên luyện tập gần nhất.
             </p>
           </div>
 
           {recentChartSessions.length === 0 ? (
-            <p className="text-sm text-slate-500 py-8 text-center">
+            <p className="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">
               Chưa có phiên luyện tập hoàn chỉnh nào được ghi nhận.
             </p>
           ) : (
             <div className="pt-2">
-              <div className="h-48 flex items-end gap-2 sm:gap-3 border-b border-slate-200 pb-2 px-1">
+              <div className="h-48 flex items-end gap-2 sm:gap-3 border-b border-slate-200 dark:border-slate-800 pb-2 px-1">
                 {recentChartSessions.map((session, idx) => {
                   const barHeight = Math.max(8, session.accuracy);
                   const barColor =
@@ -388,7 +388,7 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
                       className="flex-1 h-full flex flex-col items-center justify-end gap-1.5 min-w-0"
                       title={`${session.topicName}: ${session.correctCount}/${session.totalQuestions} (${session.accuracy}%)`}
                     >
-                      <span className="text-[11px] font-mono tabular-nums text-slate-600">
+                      <span className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
                         {session.accuracy}%
                       </span>
                       <div className="w-full max-w-[38px] flex-1 flex items-end">
@@ -402,7 +402,7 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
                   );
                 })}
               </div>
-              <p className="text-xs text-slate-500 mt-2.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-2.5">
                 Cột bên phải là phiên luyện tập mới nhất.
               </p>
             </div>
@@ -410,16 +410,16 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
         </div>
 
         {/* Topic Accuracy Breakdown */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Hiệu suất theo chủ đề</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Hiệu suất theo chủ đề</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Tỷ lệ trả lời đúng thực tế của các chủ đề bạn đã luyện.
             </p>
           </div>
 
           {topicAnalytics.length === 0 ? (
-            <p className="text-sm text-slate-500 py-8 text-center">
+            <p className="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">
               Chưa có dữ liệu theo chủ đề.
             </p>
           ) : (
@@ -432,18 +432,18 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
                   <div key={item.topic.id} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-sm">
                       <div className="min-w-0">
-                        <span className="font-medium text-slate-900 truncate block">
+                        <span className="font-medium text-slate-900 dark:text-slate-100 truncate block">
                           {item.topic.name}
                         </span>
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
                           {item.subjectName} · {item.attempts} lượt trả lời · {item.wrong} lượt sai
                         </span>
                       </div>
-                      <span className="font-mono text-sm font-semibold tabular-nums text-slate-900 shrink-0">
+                      <span className="font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100 shrink-0">
                         {pct}%
                       </span>
                     </div>
-                    <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full ${fillClass}`}
                         style={{ width: `${pct}%` }}
@@ -460,47 +460,47 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
       {/* Priority Review Questions */}
       <section className="space-y-3.5">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">Những câu hỏi cần ưu tiên ôn tập</h2>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Những câu hỏi cần ưu tiên ôn tập</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Sắp xếp theo số lần sai, tần suất nhầm gần đây và mức độ chưa nắm vững.
           </p>
         </div>
 
         {priorityReviewQuestions.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-600">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 text-sm text-slate-600 dark:text-slate-300">
             Hiện tại bạn chưa có câu hỏi nào trả lời sai. Hãy tiếp tục duy trì phong độ tốt nhé!
           </div>
         ) : (
-          <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-100 dark:divide-slate-800">
             {priorityReviewQuestions.map(({ question, stat, status, topicName, subjectName }) => (
               <div
                 key={question.id}
                 className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-                    <span className="font-medium text-indigo-700">{subjectName}</span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-medium text-indigo-700 dark:text-indigo-300">{subjectName}</span>
                     <span aria-hidden="true">·</span>
                     <span>{topicName}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="text-red-600 font-medium tabular-nums">
+                    <span className="text-red-600 dark:text-red-400 font-medium tabular-nums">
                       Sai {stat?.wrongCount ?? 0}/{stat?.totalAttempts ?? 0} lượt
                     </span>
                     <span aria-hidden="true">·</span>
                     <span
                       className={
                         status === 'needs_review'
-                          ? 'text-amber-700 font-medium'
-                          : 'text-emerald-700 font-medium'
+                          ? 'text-amber-700 dark:text-amber-400 font-medium'
+                          : 'text-emerald-700 dark:text-emerald-400 font-medium'
                       }
                     >
                       {getMasteryLabel(status)}
                     </span>
                   </div>
-                  <p className="text-sm font-medium text-slate-900 line-clamp-2">
+                  <p className="text-sm font-medium text-slate-900 dark:text-slate-100 line-clamp-2">
                     {question.content}
                   </p>
-                  <p className="text-xs text-emerald-700">
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400">
                     Đáp án đúng: {question.correctAnswer}. {question.options[question.correctAnswer]}
                   </p>
                 </div>
@@ -508,9 +508,9 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
                 <button
                   type="button"
                   onClick={() => onStartPracticeSetup(question.topicId, 'wrong_only')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0 self-start sm:self-center"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0 self-start sm:self-center"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
+                  <RotateCcw className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>Ôn chủ đề này</span>
                 </button>
               </div>
@@ -522,11 +522,11 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
       {/* Recent Practice Session History */}
       {data.sessionHistory.length > 0 && (
         <section className="space-y-3.5">
-          <h2 className="text-lg font-semibold text-slate-900">Lịch sử phiên luyện tập</h2>
-          <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Lịch sử phiên luyện tập</h2>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[640px]">
               <thead>
-                <tr className="border-b border-slate-200 text-xs font-medium text-slate-500 bg-slate-50/70">
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-800/60">
                   <th className="py-3 px-4">Thời gian</th>
                   <th className="py-3 px-4">Chủ đề</th>
                   <th className="py-3 px-4">Chế độ</th>
@@ -535,36 +535,36 @@ export function StatisticsPage({ data, onStartPracticeSetup }: StatisticsPagePro
                   <th className="py-3 px-4 text-right">Thời lượng</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
                 {data.sessionHistory.slice(0, 15).map((session) => (
-                  <tr key={session.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap font-mono tabular-nums">
+                  <tr key={session.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors">
+                    <td className="py-3 px-4 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap font-mono tabular-nums">
                       {formatDateTime(session.completedAt)}
                     </td>
                     <td className="py-3 px-4">
-                      <p className="font-medium text-slate-900">{session.topicName}</p>
-                      <p className="text-xs text-slate-500">{session.subjectName}</p>
+                      <p className="font-medium text-slate-900 dark:text-slate-100">{session.topicName}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{session.subjectName}</p>
                     </td>
-                    <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
+                    <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       {getModeLabel(session.mode)}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100 whitespace-nowrap">
                       {session.correctCount}/{session.totalQuestions}
                     </td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
                       <span
                         className={`font-semibold ${
                           session.accuracy >= 80
-                            ? 'text-emerald-700'
+                            ? 'text-emerald-700 dark:text-emerald-400'
                             : session.accuracy >= 50
-                              ? 'text-indigo-700'
-                              : 'text-amber-700'
+                              ? 'text-indigo-700 dark:text-indigo-300'
+                              : 'text-amber-700 dark:text-amber-400'
                         }`}
                       >
                         {session.accuracy}%
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap">
+                    <td className="py-3 px-4 text-right text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap">
                       <span className="inline-flex items-center gap-1 justify-end">
                         <Clock className="w-3.5 h-3.5" />
                         {formatDuration(session.timeSpentSeconds)}

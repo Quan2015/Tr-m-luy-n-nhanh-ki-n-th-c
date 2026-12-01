@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { User as FirebaseUser } from 'firebase/auth';
 import {
   ArrowRight,
@@ -66,12 +66,18 @@ export function DashboardPage({
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState(data.profile.displayName);
   const [questsModalOpen, setQuestsModalOpen] = useState(false);
-  const [banner, setBanner] = useState<DashboardBannerConfig>(() => loadDashboardBanner());
+  const [banner, setBanner] = useState<DashboardBannerConfig>(() =>
+    loadDashboardBanner(authUser?.uid)
+  );
   const [bannerModalOpen, setBannerModalOpen] = useState(false);
+
+  useEffect(() => {
+    setBanner(loadDashboardBanner(authUser?.uid));
+  }, [authUser?.uid]);
 
   const handleApplyBanner = (next: DashboardBannerConfig) => {
     setBanner(next);
-    saveDashboardBanner(next);
+    saveDashboardBanner(next, authUser?.uid);
   };
 
   const subjectMap = useMemo(
@@ -195,16 +201,16 @@ export function DashboardPage({
 
       {/* Cloud Account / Email Verification Strip */}
       {!authUser ? (
-        <section className="bg-white border border-slate-200 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
               <Cloud className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-900">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Đồng bộ dữ liệu học tập với tài khoản cá nhân
               </p>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Đăng nhập để sao lưu câu hỏi, XP, chuỗi ngày học và huy hiệu trên nhiều thiết bị
                 (bạn vẫn có thể học ngoại tuyến mà không cần tài khoản).
               </p>
@@ -222,7 +228,7 @@ export function DashboardPage({
             <button
               type="button"
               onClick={() => onOpenAuth('signup')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium transition-colors whitespace-nowrap"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>Đăng ký</span>
@@ -230,16 +236,16 @@ export function DashboardPage({
           </div>
         </section>
       ) : cloudSyncStatus === 'unverified' ? (
-        <section className="bg-amber-50 border border-amber-200 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="bg-amber-50 dark:bg-amber-950/45 border border-amber-200 dark:border-amber-800/70 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
               <MailCheck className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-amber-950">
+              <p className="text-sm font-semibold text-amber-950 dark:text-amber-100">
                 Xác minh email để kích hoạt đồng bộ đám mây
               </p>
-              <p className="text-xs text-amber-800 mt-0.5">
+              <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
                 Chúng tôi đã gửi liên kết xác minh tới{' '}
                 <span className="font-medium">{authUser.email}</span>. Dữ liệu học tập vẫn đang
                 được lưu an toàn trên trình duyệt của bạn.
@@ -258,7 +264,7 @@ export function DashboardPage({
             <button
               type="button"
               onClick={onResendVerification}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-amber-300 bg-white hover:bg-amber-50 text-amber-900 text-xs font-medium transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900 hover:bg-amber-50 dark:hover:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-xs font-medium transition-colors whitespace-nowrap"
             >
               <span>Gửi lại email</span>
             </button>
@@ -267,7 +273,7 @@ export function DashboardPage({
       ) : null}
 
       {/* Personal Learning Profile Card */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           {/* Left: Avatar + Editable Name + Level */}
           <div className="flex items-center gap-4 min-w-0">
@@ -297,7 +303,7 @@ export function DashboardPage({
                           setEditingName(false);
                         }
                       }}
-                      className="px-2.5 py-1 text-sm font-semibold text-slate-900 bg-white border border-indigo-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-48 sm:w-56"
+                      className="px-2.5 py-1 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-indigo-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-48 sm:w-56"
                     />
                     <button
                       type="button"
@@ -314,14 +320,14 @@ export function DashboardPage({
                         setEditingName(false);
                       }}
                       aria-label="Hủy sửa tên"
-                      className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+                      className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 ) : (
                   <>
-                    <h2 className="text-lg font-bold text-slate-900 truncate">
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 truncate">
                       {data.profile.displayName}
                     </h2>
                     <button
@@ -332,7 +338,7 @@ export function DashboardPage({
                       }}
                       aria-label="Chỉnh sửa tên hồ sơ"
                       title="Sửa tên hiển thị"
-                      className="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors shrink-0"
+                      className="p-1 rounded-md text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
@@ -340,18 +346,18 @@ export function DashboardPage({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-slate-600">
-                <span className="font-semibold text-indigo-700">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-slate-600 dark:text-slate-300">
+                <span className="font-semibold text-indigo-700 dark:text-indigo-300">
                   Level {levelInfo.level} · {levelInfo.title}
                 </span>
-                <span aria-hidden="true" className="text-slate-300">
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                   ·
                 </span>
                 <span className="tabular-nums">Tổng {totalStudyDays} ngày học</span>
-                <span aria-hidden="true" className="text-slate-300">
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                   ·
                 </span>
-                <span className="inline-flex items-center gap-1 font-medium text-amber-700 tabular-nums">
+                <span className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-400 tabular-nums">
                   <Flame className="w-3.5 h-3.5 text-amber-500" />
                   Streak {data.streak.current} ngày
                 </span>
@@ -362,21 +368,21 @@ export function DashboardPage({
           {/* Right: XP Progress Bar */}
           <div className="lg:w-[360px] shrink-0 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700 inline-flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+              <span className="font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                 Tiến độ lên Level {levelInfo.level + 1}
               </span>
-              <span className="font-mono font-bold tabular-nums text-indigo-700">
+              <span className="font-mono font-bold tabular-nums text-indigo-700 dark:text-indigo-300">
                 {levelInfo.totalXp} XP
               </span>
             </div>
-            <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div className="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-indigo-600 to-indigo-400 rounded-full transition-all duration-300"
                 style={{ width: `${levelInfo.progressPercent}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono tabular-nums">
+            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
               <span>
                 {levelInfo.xpInCurrentLevel}/{levelInfo.xpNeededForNext} XP
               </span>
@@ -389,66 +395,66 @@ export function DashboardPage({
       {/* 6 Core Dashboard Metric Widgets */}
       <section aria-label="Chỉ số học tập thực tế">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <p className="text-xs font-medium text-slate-500">Tổng câu hỏi</p>
-            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tổng câu hỏi</p>
+            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {metrics.totalQuestions}
             </p>
-            <p className="mt-1 text-xs text-slate-500 tabular-nums">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {data.topics.length} chủ đề
             </p>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <p className="text-xs font-medium text-slate-500">Tổng lượt luyện</p>
-            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tổng lượt luyện</p>
+            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {metrics.totalSessions}
             </p>
-            <p className="mt-1 text-xs text-slate-500">Phiên hoàn thành</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Phiên hoàn thành</p>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <p className="text-xs font-medium text-slate-500">Tỷ lệ chính xác</p>
-            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-emerald-700">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tỷ lệ chính xác</p>
+            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
               {metrics.accuracy !== null ? `${metrics.accuracy}%` : '—'}
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {metrics.accuracy !== null ? 'Trung bình thực tế' : 'Chưa có lượt trả lời'}
             </p>
           </div>
 
           <div
-            className={`bg-white border rounded-xl p-4 ${
+            className={`bg-white dark:bg-slate-900 border rounded-xl p-4 ${
               metrics.needsReviewQuestions > 0
-                ? 'border-amber-300 bg-amber-50/25'
-                : 'border-slate-200'
+                ? 'border-amber-300 dark:border-amber-800 bg-amber-50/25 dark:bg-amber-950/25'
+                : 'border-slate-200 dark:border-slate-800'
             }`}
           >
-            <p className="text-xs font-medium text-slate-500">Câu cần ôn</p>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Câu cần ôn</p>
             <p
               className={`mt-2 text-2xl font-bold font-mono tabular-nums ${
-                metrics.needsReviewQuestions > 0 ? 'text-amber-700' : 'text-slate-900'
+                metrics.needsReviewQuestions > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900 dark:text-slate-100'
               }`}
             >
               {metrics.needsReviewQuestions}
             </p>
-            <p className="mt-1 text-xs text-slate-500">Ưu tiên ôn lại</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Ưu tiên ôn lại</p>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <p className="text-xs font-medium text-slate-500">XP hiện tại</p>
-            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-indigo-700">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">XP hiện tại</p>
+            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-indigo-700 dark:text-indigo-300">
               {data.xp}
             </p>
-            <p className="mt-1 text-xs text-slate-500">Level {levelInfo.level}</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Level {levelInfo.level}</p>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <p className="text-xs font-medium text-slate-500">Streak hiện tại</p>
-            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-amber-600">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Streak hiện tại</p>
+            <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400">
               {data.streak.current}
             </p>
-            <p className="mt-1 text-xs text-slate-500 tabular-nums">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               Dài nhất: {data.streak.longest} ngày
             </p>
           </div>
@@ -472,43 +478,43 @@ export function DashboardPage({
       {/* Recent Topics & Topics Needing Improvement */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Chủ đề cần cải thiện */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-slate-900">Chủ đề cần cải thiện</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Chủ đề cần cải thiện</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Ưu tiên ôn lại những chủ đề còn câu trả lời sai.
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('statistics')}
-              className="text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap"
+              className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 whitespace-nowrap"
             >
               Thống kê
             </button>
           </div>
 
           {topicsToImprove.length === 0 ? (
-            <div className="p-5 rounded-lg bg-slate-50 border border-slate-100 text-sm text-slate-600">
+            <div className="p-5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-sm text-slate-600 dark:text-slate-300">
               Hiện chưa có chủ đề nào tồn đọng câu sai. Hãy luyện tập một bộ câu hỏi để hệ thống
               theo dõi điểm cần củng cố cho bạn.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {topicsToImprove.map((item) => (
                 <div
                   key={item.topic.id}
                   className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs text-slate-500 truncate">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                       {item.subjectName} ·{' '}
-                      <span className="text-amber-700 font-medium tabular-nums">
+                      <span className="text-amber-700 dark:text-amber-400 font-medium tabular-nums">
                         {item.needsReviewCount} câu cần ôn
                       </span>
                     </p>
-                    <p className="text-sm font-semibold text-slate-900 truncate mt-0.5">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate mt-0.5">
                       {item.topic.name}
                     </p>
                   </div>
@@ -527,40 +533,40 @@ export function DashboardPage({
         </div>
 
         {/* Chủ đề gần đây */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-slate-900">Chủ đề luyện gần đây</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Chủ đề luyện gần đây</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Tiếp tục nhanh các chủ đề bạn vừa ôn tập.
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('history')}
-              className="text-xs font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap"
+              className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 whitespace-nowrap"
             >
               Xem lịch sử
             </button>
           </div>
 
           {recentTopics.length === 0 ? (
-            <div className="p-5 rounded-lg bg-slate-50 border border-slate-100 text-sm text-slate-600">
+            <div className="p-5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-sm text-slate-600 dark:text-slate-300">
               Bạn chưa hoàn thành phiên luyện nào gần đây. Chọn một bộ câu hỏi bên dưới để bắt đầu
               ngay nhé!
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {recentTopics.map((item) => (
                 <div
                   key={item.topic.id}
                   className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs text-slate-500 truncate">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                       {item.subjectName} · Luyện ngày {formatShortDate(item.lastPracticedAt)}
                     </p>
-                    <p className="text-sm font-semibold text-slate-900 truncate mt-0.5">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate mt-0.5">
                       {item.topic.name}
                     </p>
                   </div>
@@ -583,15 +589,15 @@ export function DashboardPage({
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">Bộ câu hỏi sẵn sàng luyện tập</h2>
-            <p className="text-sm text-slate-500 mt-0.5">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Bộ câu hỏi sẵn sàng luyện tập</h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               Mở luyện tập ngay hoặc chỉnh sửa câu hỏi trong thư viện của bạn.
             </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('library')}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 whitespace-nowrap shrink-0"
           >
             <span>Mở thư viện</span>
             <ArrowRight className="w-4 h-4" />
@@ -615,7 +621,7 @@ export function DashboardPage({
                 <button
                   type="button"
                   onClick={() => onNavigate('settings')}
-                  className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium"
+                  className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium"
                 >
                   Khôi phục dữ liệu mẫu
                 </button>
@@ -623,21 +629,21 @@ export function DashboardPage({
             }
           />
         ) : (
-          <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-100 dark:divide-slate-800">
             {topicInsights.slice(0, 6).map((item) => (
               <div
                 key={item.topic.id}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors"
+                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors"
               >
                 <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-                    <span className="font-medium text-slate-700">{item.subjectName}</span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-medium text-slate-700 dark:text-slate-300">{item.subjectName}</span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">{item.questionCount} câu hỏi</span>
                     {item.wrongQuestionsCount > 0 && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="text-amber-700 font-medium tabular-nums">
+                        <span className="text-amber-700 dark:text-amber-400 font-medium tabular-nums">
                           {item.wrongQuestionsCount} câu từng sai
                         </span>
                       </>
@@ -645,11 +651,11 @@ export function DashboardPage({
                     <span aria-hidden="true">·</span>
                     <span>Cập nhật {formatShortDate(item.topic.updatedAt)}</span>
                   </div>
-                  <h3 className="text-base font-semibold text-slate-900 truncate">
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
                     {item.topic.name}
                   </h3>
                   {item.topic.description && (
-                    <p className="text-sm text-slate-500 line-clamp-1">{item.topic.description}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-1">{item.topic.description}</p>
                   )}
                 </div>
 
@@ -657,7 +663,7 @@ export function DashboardPage({
                   <button
                     type="button"
                     onClick={() => onOpenTopicQuestions(item.topic.id)}
-                    className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors whitespace-nowrap"
+                    className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium transition-colors whitespace-nowrap"
                   >
                     Câu hỏi
                   </button>

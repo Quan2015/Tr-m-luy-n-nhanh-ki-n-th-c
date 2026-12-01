@@ -26,15 +26,15 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
 
         const borderClass =
           toast.type === 'success'
-            ? 'border-emerald-200'
+            ? 'border-emerald-200 dark:border-emerald-800/70'
             : toast.type === 'error'
-              ? 'border-red-200'
-              : 'border-indigo-200';
+              ? 'border-red-200 dark:border-red-800/70'
+              : 'border-indigo-200 dark:border-indigo-800/70';
 
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-start gap-2.5 bg-white border ${borderClass} rounded-lg shadow-lg px-4 py-3 text-sm text-slate-800`}
+            className={`pointer-events-auto flex items-start gap-2.5 bg-white dark:bg-slate-900 border ${borderClass} rounded-lg shadow-lg px-4 py-3 text-sm text-slate-800 dark:text-slate-100`}
           >
             <div className="mt-0.5">{icon}</div>
             <p className="flex-1 leading-snug">{toast.message}</p>
@@ -42,7 +42,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
               type="button"
               onClick={() => onDismiss(toast.id)}
               aria-label="Đóng thông báo"
-              className="text-slate-400 hover:text-slate-600 p-0.5 rounded shrink-0"
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 rounded shrink-0"
             >
               <X className="w-4 h-4" />
             </button>

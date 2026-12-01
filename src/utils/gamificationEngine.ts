@@ -729,12 +729,12 @@ export interface AvatarPreset {
 }
 
 export const AVATAR_PRESETS: readonly AvatarPreset[] = [
-  { id: 'scholar', label: 'Học giả', bgClass: 'bg-indigo-100', textClass: 'text-indigo-700' },
-  { id: 'rocket', label: 'Khám phá', bgClass: 'bg-sky-100', textClass: 'text-sky-700' },
-  { id: 'compass', label: 'Định hướng', bgClass: 'bg-emerald-100', textClass: 'text-emerald-700' },
-  { id: 'brain', label: 'Tư duy', bgClass: 'bg-violet-100', textClass: 'text-violet-700' },
-  { id: 'flame', label: 'Nhiệt huyết', bgClass: 'bg-amber-100', textClass: 'text-amber-700' },
-  { id: 'trophy', label: 'Chinh phục', bgClass: 'bg-yellow-100', textClass: 'text-yellow-700' },
-  { id: 'book', label: 'Tri thức', bgClass: 'bg-teal-100', textClass: 'text-teal-700' },
-  { id: 'spark', label: 'Sáng tạo', bgClass: 'bg-rose-100', textClass: 'text-rose-700' },
+  { id: 'scholar', label: 'Học giả', bgClass: 'bg-indigo-100 dark:bg-indigo-950/70', textClass: 'text-indigo-700 dark:text-indigo-300' },
+  { id: 'rocket', label: 'Khám phá', bgClass: 'bg-sky-100 dark:bg-sky-950/70', textClass: 'text-sky-700 dark:text-sky-300' },
+  { id: 'compass', label: 'Định hướng', bgClass: 'bg-emerald-100 dark:bg-emerald-950/70', textClass: 'text-emerald-700 dark:text-emerald-300' },
+  { id: 'brain', label: 'Tư duy', bgClass: 'bg-violet-100 dark:bg-violet-950/70', textClass: 'text-violet-700 dark:text-violet-300' },
+  { id: 'flame', label: 'Nhiệt huyết', bgClass: 'bg-amber-100 dark:bg-amber-950/70', textClass: 'text-amber-700 dark:text-amber-300' },
+  { id: 'trophy', label: 'Chinh phục', bgClass: 'bg-yellow-100 dark:bg-yellow-950/70', textClass: 'text-yellow-700 dark:text-yellow-300' },
+  { id: 'book', label: 'Tri thức', bgClass: 'bg-teal-100 dark:bg-teal-950/70', textClass: 'text-teal-700 dark:text-teal-300' },
+  { id: 'spark', label: 'Sáng tạo', bgClass: 'bg-rose-100 dark:bg-rose-950/70', textClass: 'text-rose-700 dark:text-rose-300' },
 ] as const;

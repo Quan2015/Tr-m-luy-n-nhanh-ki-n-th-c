@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthModal, AuthModalMode } from './components/auth/AuthModal';
 import { LevelUpModal } from './components/gamification/LevelUpModal';
 import { ToastContainer } from './components/ui/ToastContainer';
@@ -52,6 +52,29 @@ export default function App() {
   // Active quiz & summary state
   const [activePractice, setActivePractice] = useState<ActivePracticeState | null>(null);
   const [completedSession, setCompletedSession] = useState<PracticeSessionRecord | null>(null);
+
+  // Clear session / topic context whenever the active account changes so data never leaks across accounts
+  const activeAccountUid = store.authUser?.uid ?? null;
+  useEffect(() => {
+    setActivePractice(null);
+    setCompletedSession(null);
+    setSetupModalOpen(false);
+    setSelectedTopicId((prevTopicId) => {
+      if (data.topics.some((t) => t.id === prevTopicId)) return prevTopicId;
+      return data.topics[0]?.id ?? '';
+    });
+    setCurrentView((prev) => (prev === 'practice' || prev === 'questions' ? 'library' : prev));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeAccountUid]);
+
+  // Keep selectedTopicId synced after cloud data finishes hydrating for the active account
+  useEffect(() => {
+    if (selectedTopicId && !data.topics.some((t) => t.id === selectedTopicId)) {
+      setSelectedTopicId(data.topics[0]?.id ?? '');
+    } else if (!selectedTopicId && data.topics.length > 0) {
+      setSelectedTopicId(data.topics[0].id);
+    }
+  }, [data.topics, selectedTopicId]);
 
   const handleOpenAuth = (mode: AuthModalMode) => {
     setAuthModalMode(mode);

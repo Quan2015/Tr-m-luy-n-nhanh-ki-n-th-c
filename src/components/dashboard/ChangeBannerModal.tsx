@@ -134,7 +134,7 @@ export function ChangeBannerModal({
             className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-medium transition-colors whitespace-nowrap ${
               activeTab === 'upload'
                 ? 'bg-indigo-600 border-indigo-600 text-white'
-                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             <Upload className="w-4 h-4 shrink-0" />
@@ -147,7 +147,7 @@ export function ChangeBannerModal({
             className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-medium transition-colors whitespace-nowrap ${
               activeTab === 'library'
                 ? 'bg-indigo-600 border-indigo-600 text-white'
-                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             <Images className="w-4 h-4 shrink-0" />
@@ -159,11 +159,11 @@ export function ChangeBannerModal({
         {activeTab === 'upload' && (
           <div className="space-y-5">
             {/* Zone 1: Upload File from Computer */}
-            <div className="rounded-xl border border-slate-200 p-4 space-y-3 bg-slate-50/40">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 bg-slate-50/40 dark:bg-slate-800/40">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">1. Tải tệp ảnh từ thiết bị</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">1. Tải tệp ảnh từ thiết bị</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Hỗ trợ JPG, PNG, WebP, GIF (tối đa 8MB). Khuyến nghị tỷ lệ ngang 16:9.
                   </p>
                 </div>
@@ -195,23 +195,23 @@ export function ChangeBannerModal({
                 }}
                 className={`rounded-lg border-2 border-dashed p-5 text-center cursor-pointer transition-colors ${
                   dragActive
-                    ? 'border-indigo-500 bg-indigo-50/60'
-                    : 'border-slate-300 bg-white hover:border-indigo-400 hover:bg-slate-50/70'
+                    ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/40'
+                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 dark:hover:border-indigo-600 hover:bg-slate-50/70 dark:hover:bg-slate-800/70'
                 }`}
               >
-                <Upload className="w-5 h-5 text-indigo-600 mx-auto" />
-                <p className="mt-2 text-sm font-medium text-slate-800">
+                <Upload className="w-5 h-5 text-indigo-600 dark:text-indigo-400 mx-auto" />
+                <p className="mt-2 text-sm font-medium text-slate-800 dark:text-slate-200">
                   {uploadingFile
                     ? 'Đang xử lý ảnh...'
                     : 'Nhấn để chọn tệp hoặc kéo thả ảnh vào đây'}
                 </p>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                   {uploadedFileName ? `Đã chọn: ${uploadedFileName}` : 'Chưa chọn tệp ảnh nào'}
                 </p>
               </div>
 
               {uploadError && (
-                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
+                <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/45 border border-red-200 dark:border-red-800/70 text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{uploadError}</span>
                 </div>
@@ -219,7 +219,7 @@ export function ChangeBannerModal({
 
               {uploadedPreview && (
                 <div className="space-y-3">
-                  <div className="h-32 rounded-lg overflow-hidden border border-slate-200 bg-slate-900">
+                  <div className="h-32 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-900">
                     <img
                       src={uploadedPreview}
                       alt="Xem trước banner tải lên"
@@ -242,12 +242,12 @@ export function ChangeBannerModal({
             {/* Zone 2: Paste Image Link */}
             <form
               onSubmit={handleApplyLink}
-              className="rounded-xl border border-slate-200 p-4 space-y-3 bg-slate-50/40"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 bg-slate-50/40 dark:bg-slate-800/40"
               noValidate
             >
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">2. Dán đường dẫn ảnh (URL)</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">2. Dán đường dẫn ảnh (URL)</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Nhập liên kết ảnh trực tiếp (https://...) để đặt làm banner trang chủ.
                 </p>
               </div>
@@ -264,7 +264,7 @@ export function ChangeBannerModal({
                       setLinkPreviewBroken(false);
                     }}
                     placeholder="https://example.com/banner.jpg"
-                    className="w-full pl-9 pr-3.5 py-2 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full pl-9 pr-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
                 <button
@@ -277,7 +277,7 @@ export function ChangeBannerModal({
               </div>
 
               {linkError && (
-                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
+                <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/45 border border-red-200 dark:border-red-800/70 text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{linkError}</span>
                 </div>
@@ -285,10 +285,10 @@ export function ChangeBannerModal({
 
               {canPreviewLink && (
                 <div className="space-y-1.5">
-                  <p className="text-xs font-medium text-slate-600">Xem trước từ đường dẫn:</p>
-                  <div className="h-32 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 flex items-center justify-center">
+                  <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Xem trước từ đường dẫn:</p>
+                  <div className="h-32 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                     {linkPreviewBroken ? (
-                      <div className="text-center px-4 text-xs text-slate-500 flex flex-col items-center gap-1">
+                      <div className="text-center px-4 text-xs text-slate-500 dark:text-slate-400 flex flex-col items-center gap-1">
                         <ImageIcon className="w-5 h-5 text-slate-400" />
                         <span>Không tải được ảnh xem trước từ liên kết này. Hãy kiểm tra lại URL.</span>
                       </div>
@@ -311,7 +311,7 @@ export function ChangeBannerModal({
         {/* Tab 2: Built-in Banner Library */}
         {activeTab === 'library' && (
           <div className="space-y-3">
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Chọn một mẫu banner có sẵn bên dưới để áp dụng ngay cho trang Tổng quan.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -334,7 +334,7 @@ export function ChangeBannerModal({
                     className={`group text-left rounded-xl overflow-hidden border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       isSelected
                         ? 'border-indigo-600 ring-2 ring-indigo-600/20'
-                        : 'border-slate-200 hover:border-indigo-300'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700'
                     }`}
                   >
                     <div className="relative h-28 bg-slate-900 overflow-hidden">
@@ -350,9 +350,9 @@ export function ChangeBannerModal({
                         </span>
                       )}
                     </div>
-                    <div className="p-3 bg-white">
-                      <p className="text-sm font-semibold text-slate-900">{preset.label}</p>
-                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+                    <div className="p-3 bg-white dark:bg-slate-900">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{preset.label}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
                         {preset.description}
                       </p>
                     </div>

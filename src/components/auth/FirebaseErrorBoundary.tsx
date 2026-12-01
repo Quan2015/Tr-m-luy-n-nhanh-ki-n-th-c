@@ -34,14 +34,14 @@ export class FirebaseErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-6 text-center space-y-4">
-            <div className="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-800/60 flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 text-center space-y-4">
+            <div className="w-12 h-12 rounded-xl bg-red-50 dark:bg-red-950/45 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="space-y-1.5">
-              <h1 className="text-lg font-bold text-slate-900">Có sự cố tạm thời</h1>
-              <p className="text-sm text-slate-600 leading-relaxed">{this.state.message}</p>
+              <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">Có sự cố tạm thời</h1>
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{this.state.message}</p>
             </div>
             <button
               type="button"

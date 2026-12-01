@@ -60,7 +60,7 @@ export function SubjectFormModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="subject-name" className="block text-sm font-medium text-slate-700 mb-1.5">
+          <label htmlFor="subject-name" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
             Tên môn học <span className="text-red-500">*</span>
           </label>
           <input
@@ -73,15 +73,15 @@ export function SubjectFormModal({
             }}
             placeholder="Ví dụ: Toán học, Địa lý, Tin học..."
             autoFocus
-            className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
-          {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
+          {error && <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">{error}</p>}
         </div>
 
         <div>
           <label
             htmlFor="subject-description"
-            className="block text-sm font-medium text-slate-700 mb-1.5"
+            className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
           >
             Mô tả ngắn (không bắt buộc)
           </label>
@@ -91,7 +91,7 @@ export function SubjectFormModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Ghi chú phạm vi kiến thức hoặc mục tiêu ôn tập cho môn học này."
-            className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+            className="w-full px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
           />
         </div>
 
@@ -99,7 +99,7 @@ export function SubjectFormModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+            className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
           >
             Hủy
           </button>

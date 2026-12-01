@@ -28,6 +28,7 @@ import {
   buildExportPayload,
   createEmptyAppData,
   generateId,
+  hasScopedAppData,
   loadAppData,
   mergeImportedData,
   saveAppData,
@@ -89,7 +90,9 @@ export function useAppStore() {
   const [authReady, setAuthReady] = useState(false);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('guest');
   const authUserRef = useRef<User | null>(null);
+  const activeScopeUidRef = useRef<string | null>(null);
   const syncedUidRef = useRef<string | null>(null);
+  const hydrationPromiseRef = useRef<Promise<void> | null>(null);
   const quotaNotifiedRef = useRef(false);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -130,11 +133,26 @@ export function useAppStore() {
     }
   }, [initResult.recoveredFromError, initResult.migratedFromV1, pushToast]);
 
+  const createFreshAccountStarter = useCallback((user: User): AppData => {
+    const sample = createSampleData();
+    const cleanName = user.displayName?.trim().slice(0, 40);
+    if (!cleanName) return sample;
+    return {
+      ...sample,
+      profile: {
+        ...sample.profile,
+        displayName: cleanName,
+      },
+    };
+  }, []);
+
   const persistNext = useCallback(
-    (next: AppData) => {
+    (next: AppData, scopeOverride?: string | null) => {
+      const targetScope =
+        scopeOverride !== undefined ? scopeOverride : activeScopeUidRef.current;
       dataRef.current = next;
       setData(next);
-      const saved = saveAppData(next);
+      const saved = saveAppData(next, targetScope);
       if (!saved) {
         pushToast('error', 'Không thể lưu dữ liệu vào bộ nhớ trình duyệt (LocalStorage).');
       }
@@ -168,93 +186,142 @@ export function useAppStore() {
     (task: (user: User) => Promise<void>) => {
       const user = getVerifiedUser();
       if (!user) return;
-      void task(user)
+      const targetUid = user.uid;
+      const pendingHydration = hydrationPromiseRef.current;
+
+      const execute = async () => {
+        if (pendingHydration) {
+          await pendingHydration.catch(() => undefined);
+        }
+        if (authUserRef.current?.uid !== targetUid) return;
+        await task(user);
+      };
+
+      void execute()
         .then(() => {
-          setCloudSyncStatus((prev) => (prev === 'error' ? 'synced' : prev));
+          if (authUserRef.current?.uid === targetUid) {
+            setCloudSyncStatus((prev) => (prev === 'error' ? 'synced' : prev));
+          }
         })
-        .catch(handleCloudError);
+        .catch((err) => {
+          if (authUserRef.current?.uid === targetUid) {
+            handleCloudError(err);
+          }
+        });
     },
     [getVerifiedUser, handleCloudError]
   );
 
   const hydrateOrSeedCloudForUser = useCallback(
     async (user: User, showSuccessToast = false) => {
+      const targetUid = user.uid;
+      const hadOwnScopedCache = hasScopedAppData(targetUid);
+      const ownScopedSnapshot = hadOwnScopedCache
+        ? loadAppData(targetUid, user.displayName).data
+        : null;
+
       setCloudSyncStatus('syncing');
       try {
         const cloudData = await loadUserCloudData(user);
+        // Guard against stale async completion if user switched or signed out
+        if (authUserRef.current?.uid !== targetUid) return;
+
         if (cloudData) {
-          persistNext(cloudData);
+          activeScopeUidRef.current = targetUid;
+          persistNext(cloudData, targetUid);
           setCloudSyncStatus('synced');
           if (showSuccessToast) {
-            pushToast('success', 'Đã đồng bộ dữ liệu học tập từ tài khoản của bạn.');
+            pushToast('success', 'Đã đồng bộ thư viện riêng của tài khoản.');
           }
         } else {
-          const current = dataRef.current;
-          const preferredName =
-            current.profile.displayName === 'Bạn học chăm chỉ' && user.displayName?.trim()
-              ? user.displayName.trim().slice(0, 40)
-              : current.profile.displayName;
-          const seededData: AppData =
-            preferredName !== current.profile.displayName
-              ? {
-                  ...current,
-                  profile: {
-                    ...current.profile,
-                    displayName: preferredName,
-                  },
-                }
-              : current;
-          if (seededData !== current) {
-            persistNext(seededData);
-          }
+          // Brand-new cloud account: use ONLY this account's own local cache (if created while unverified)
+          // or a fresh independent starter library — NEVER copy another account's or guest's library!
+          const seededData = ownScopedSnapshot ?? createFreshAccountStarter(user);
+          activeScopeUidRef.current = targetUid;
+          persistNext(seededData, targetUid);
           await seedFullUserCloudData(user, seededData);
+          if (authUserRef.current?.uid !== targetUid) return;
           setCloudSyncStatus('synced');
           if (showSuccessToast) {
-            pushToast('success', 'Đã sao lưu dữ liệu học tập hiện tại lên tài khoản đám mây.');
+            pushToast('success', 'Đã khởi tạo thư viện riêng trên đám mây cho tài khoản của bạn.');
           }
         }
       } catch (err) {
-        handleCloudError(err);
+        if (authUserRef.current?.uid === targetUid) {
+          handleCloudError(err);
+        }
       }
     },
-    [persistNext, pushToast, handleCloudError]
+    [createFreshAccountStarter, persistNext, pushToast, handleCloudError]
   );
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      const prevUid = authUserRef.current?.uid ?? null;
       authUserRef.current = user;
       setAuthUser(user);
       setAuthReady(true);
 
       if (!user) {
         syncedUidRef.current = null;
+        hydrationPromiseRef.current = null;
         setCloudSyncStatus('guest');
+        if (activeScopeUidRef.current !== null) {
+          activeScopeUidRef.current = null;
+          const guestData = loadAppData(null).data;
+          dataRef.current = guestData;
+          setData(guestData);
+        }
         return;
       }
 
       if (!user.emailVerified) {
         syncedUidRef.current = null;
+        hydrationPromiseRef.current = null;
         setCloudSyncStatus('unverified');
+        if (activeScopeUidRef.current !== user.uid) {
+          activeScopeUidRef.current = user.uid;
+          const userLocalData = loadAppData(user.uid, user.displayName).data;
+          dataRef.current = userLocalData;
+          setData(userLocalData);
+        }
         return;
+      }
+
+      // Immediately isolate UI state to this verified user before cloud fetch completes
+      if (activeScopeUidRef.current !== user.uid) {
+        activeScopeUidRef.current = user.uid;
+        const immediateData = hasScopedAppData(user.uid)
+          ? loadAppData(user.uid, user.displayName).data
+          : createFreshAccountStarter(user);
+        dataRef.current = immediateData;
+        setData(immediateData);
       }
 
       if (syncedUidRef.current !== user.uid) {
         syncedUidRef.current = user.uid;
-        void hydrateOrSeedCloudForUser(user, false);
+        const switchedBetweenAccounts = prevUid !== null && prevUid !== user.uid;
+        const promise = hydrateOrSeedCloudForUser(user, switchedBetweenAccounts);
+        hydrationPromiseRef.current = promise;
       }
     });
 
     return () => unsubscribe();
-  }, [hydrateOrSeedCloudForUser]);
+  }, [createFreshAccountStarter, hydrateOrSeedCloudForUser]);
 
   const signOutUser = useCallback(async () => {
     try {
       await signOut(auth);
       authUserRef.current = null;
+      activeScopeUidRef.current = null;
       syncedUidRef.current = null;
+      hydrationPromiseRef.current = null;
+      const guestData = loadAppData(null).data;
+      dataRef.current = guestData;
+      setData(guestData);
       setAuthUser(null);
       setCloudSyncStatus('guest');
-      pushToast('info', 'Đã đăng xuất. Bạn vẫn có thể tiếp tục học ngoại tuyến trên trình duyệt.');
+      pushToast('info', 'Đã đăng xuất và chuyển về thư viện cục bộ trên trình duyệt.');
     } catch {
       pushToast('error', 'Không thể đăng xuất lúc này. Vui lòng thử lại.');
     }
@@ -287,8 +354,11 @@ export function useAppStore() {
       authUserRef.current = refreshed;
       setAuthUser(refreshed);
       if (refreshed && refreshed.emailVerified) {
+        activeScopeUidRef.current = refreshed.uid;
         syncedUidRef.current = refreshed.uid;
-        await hydrateOrSeedCloudForUser(refreshed, true);
+        const promise = hydrateOrSeedCloudForUser(refreshed, true);
+        hydrationPromiseRef.current = promise;
+        await promise;
       } else {
         setCloudSyncStatus('unverified');
         pushToast(

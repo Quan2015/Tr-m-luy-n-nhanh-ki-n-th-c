@@ -183,7 +183,7 @@ export function AuthModal({
     >
       <div className="space-y-5">
         {/* Mode Switch Tabs */}
-        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
+        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
           <button
             type="button"
             disabled={isBusy}
@@ -194,8 +194,8 @@ export function AuthModal({
             }}
             className={`py-2 px-3 rounded-md text-sm font-medium transition-colors ${
               mode === 'login'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
             Đăng nhập
@@ -210,8 +210,8 @@ export function AuthModal({
             }}
             className={`py-2 px-3 rounded-md text-sm font-medium transition-colors ${
               mode === 'signup'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
             Đăng ký
@@ -223,7 +223,7 @@ export function AuthModal({
           type="button"
           disabled={isBusy}
           onClick={handleGoogleAuth}
-          className="w-full py-2.5 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-800 text-sm font-medium transition-colors flex items-center justify-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          className="w-full py-2.5 px-4 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60 text-slate-800 dark:text-slate-200 text-sm font-medium transition-colors flex items-center justify-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -254,24 +254,24 @@ export function AuthModal({
 
         {/* Divider */}
         <div className="relative flex items-center justify-center">
-          <div className="border-t border-slate-200 w-full" />
-          <span className="bg-white px-3 text-xs text-slate-400 whitespace-nowrap">
+          <div className="border-t border-slate-200 dark:border-slate-800 w-full" />
+          <span className="bg-white dark:bg-slate-900 px-3 text-xs text-slate-400 whitespace-nowrap">
             hoặc bằng Email & Mật khẩu
           </span>
-          <div className="border-t border-slate-200 w-full" />
+          <div className="border-t border-slate-200 dark:border-slate-800 w-full" />
         </div>
 
         {/* Alerts */}
         {error && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 flex items-start gap-2 leading-relaxed">
-            <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/45 border border-red-200 dark:border-red-800/70 text-xs text-red-800 dark:text-red-300 flex items-start gap-2 leading-relaxed">
+            <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
         )}
 
         {infoMessage && (
-          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2 leading-relaxed">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-200 dark:border-emerald-800/70 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2 leading-relaxed">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
             <span>{infoMessage}</span>
           </div>
         )}
@@ -282,7 +282,7 @@ export function AuthModal({
             <div>
               <label
                 htmlFor="auth-display-name"
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
               >
                 Tên hiển thị
               </label>
@@ -296,14 +296,14 @@ export function AuthModal({
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Ví dụ: Minh Quân"
                   disabled={isBusy}
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full pl-9 pr-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label htmlFor="auth-email" className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="auth-email" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               Email
             </label>
             <div className="relative">
@@ -316,14 +316,14 @@ export function AuthModal({
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="banhoc@example.com"
                 disabled={isBusy}
-                className="w-full pl-9 pr-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full pl-9 pr-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label htmlFor="auth-password" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="auth-password" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Mật khẩu
               </label>
               {mode === 'login' && (
@@ -331,7 +331,7 @@ export function AuthModal({
                   type="button"
                   disabled={isBusy}
                   onClick={handlePasswordReset}
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                  className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300"
                 >
                   Quên mật khẩu?
                 </button>
@@ -347,13 +347,13 @@ export function AuthModal({
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Tối thiểu 6 ký tự"
                 disabled={isBusy}
-                className="w-full pl-9 pr-10 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full pl-9 pr-10 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -364,7 +364,7 @@ export function AuthModal({
             <div>
               <label
                 htmlFor="auth-confirm-password"
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
               >
                 Xác nhận mật khẩu
               </label>
@@ -378,7 +378,7 @@ export function AuthModal({
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Nhập lại mật khẩu"
                   disabled={isBusy}
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full pl-9 pr-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             </div>
@@ -399,9 +399,9 @@ export function AuthModal({
           </button>
         </form>
 
-        <p className="text-xs text-slate-500 text-center leading-relaxed">
-          Bạn vẫn có thể học ngoại tuyến mà không cần tài khoản; dữ liệu cục bộ sẽ được tự động sao
-          lưu lên tài khoản ngay khi bạn đăng nhập lần đầu.
+        <p className="text-xs text-slate-500 dark:text-slate-400 text-center leading-relaxed">
+          Mỗi tài khoản sở hữu thư viện môn học, câu hỏi và tiến độ học tập riêng biệt, được tự động
+          đồng bộ an toàn trên đám mây.
         </p>
       </div>
     </Modal>

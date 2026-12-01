@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Download,
@@ -31,10 +31,16 @@ export function LibraryPage({
   onOpenTopicQuestions,
   onStartPracticeSetup,
 }: LibraryPageProps) {
-  const { data } = store;
+  const { data, authUser, cloudSyncStatus } = store;
 
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Reset filters whenever active account changes
+  useEffect(() => {
+    setSelectedSubjectId('all');
+    setSearchQuery('');
+  }, [authUser?.uid]);
 
   // Subject modal state
   const [subjectModalOpen, setSubjectModalOpen] = useState(false);
@@ -119,11 +125,28 @@ export function LibraryPage({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             Thư viện môn học & chủ đề
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Tổ chức môn học, tạo bộ câu hỏi trắc nghiệm và bắt đầu luyện tập bất cứ lúc nào.
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {authUser ? (
+              <>
+                Thư viện riêng của{' '}
+                <span className="font-medium text-slate-700 dark:text-slate-200">
+                  {authUser.email || data.profile.displayName}
+                </span>
+                {' · '}
+                {cloudSyncStatus === 'syncing'
+                  ? 'Đang tải dữ liệu từ đám mây...'
+                  : cloudSyncStatus === 'synced'
+                    ? 'Tự động đồng bộ riêng biệt theo tài khoản'
+                    : cloudSyncStatus === 'unverified'
+                      ? 'Lưu riêng trên trình duyệt (chờ xác minh email để đồng bộ)'
+                      : 'Đang lưu riêng trên trình duyệt'}
+              </>
+            ) : (
+              'Thư viện cục bộ trên trình duyệt · Mỗi tài khoản đăng nhập sẽ có danh sách môn học và câu hỏi riêng biệt.'
+            )}
           </p>
         </div>
 
@@ -135,7 +158,7 @@ export function LibraryPage({
               setAiTargetTopicId(filteredTopics[0]?.id ?? data.topics[0]?.id);
               setAiModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 disabled:opacity-50 disabled:cursor-not-allowed text-indigo-700 text-sm font-medium transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-950/80 border border-indigo-200 dark:border-indigo-800/70 disabled:opacity-50 disabled:cursor-not-allowed text-indigo-700 dark:text-indigo-300 text-sm font-medium transition-colors whitespace-nowrap"
           >
             <Sparkles className="w-4 h-4" />
             <span>Tạo câu hỏi bằng AI</span>
@@ -146,9 +169,9 @@ export function LibraryPage({
               setEditingSubject(null);
               setSubjectModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-medium transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium transition-colors whitespace-nowrap"
           >
-            <FolderPlus className="w-4 h-4 text-slate-500" />
+            <FolderPlus className="w-4 h-4 text-slate-500 dark:text-slate-400" />
             <span>Thêm môn học</span>
           </button>
           <button
@@ -167,7 +190,7 @@ export function LibraryPage({
       </div>
 
       {/* Subject Filter Bar & Search */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Interactive Subject Filter Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
@@ -177,7 +200,7 @@ export function LibraryPage({
               className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
                 activeSubjectFilter === 'all'
                   ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'
               }`}
             >
               Tất cả ({data.topics.length})
@@ -193,7 +216,7 @@ export function LibraryPage({
                   className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
                     isSelected
                       ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'
                   }`}
                 >
                   {subject.name} ({count})
@@ -210,16 +233,16 @@ export function LibraryPage({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm môn học hoặc chủ đề..."
-              className="w-full pl-9 pr-3.5 py-2 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="w-full pl-9 pr-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             />
           </div>
         </div>
 
         {/* Selected Subject Management Strip */}
         {activeSubjectObj && (
-          <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs text-slate-500">
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span>Môn học đang chọn</span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">
@@ -230,7 +253,7 @@ export function LibraryPage({
                   {subjectCountsMap.get(activeSubjectObj.id)?.questionCount ?? 0} câu hỏi
                 </span>
               </div>
-              <p className="text-sm font-semibold text-slate-900 mt-0.5 truncate">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-0.5 truncate">
                 {activeSubjectObj.name}
                 {activeSubjectObj.description ? ` — ${activeSubjectObj.description}` : ''}
               </p>
@@ -241,7 +264,7 @@ export function LibraryPage({
                 onClick={() =>
                   store.exportData('subject', activeSubjectObj.id, activeSubjectObj.name)
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Xuất môn này</span>
@@ -252,7 +275,7 @@ export function LibraryPage({
                   setEditingSubject(activeSubjectObj);
                   setSubjectModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Sửa môn</span>
@@ -260,7 +283,7 @@ export function LibraryPage({
               <button
                 type="button"
                 onClick={() => setDeletingSubject(activeSubjectObj)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-xs font-medium text-red-600 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-800/70 bg-white dark:bg-slate-900 hover:bg-red-50 dark:hover:bg-red-950/60 text-xs font-medium text-red-600 dark:text-red-400 whitespace-nowrap"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Xóa môn</span>
@@ -304,7 +327,7 @@ export function LibraryPage({
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium"
+                className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium"
               >
                 Xóa từ khóa tìm kiếm
               </button>
@@ -336,17 +359,17 @@ export function LibraryPage({
             return (
               <article
                 key={topic.id}
-                className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4 hover:border-slate-300 transition-colors"
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
               >
                 <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-                    <span className="font-medium text-indigo-700">{subjectName}</span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-medium text-indigo-700 dark:text-indigo-300">{subjectName}</span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">{stats.total} câu hỏi</span>
                     {stats.wrongCount > 0 && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="text-amber-700 font-medium tabular-nums">
+                        <span className="text-amber-700 dark:text-amber-400 font-medium tabular-nums">
                           {stats.wrongCount} câu từng sai
                         </span>
                       </>
@@ -355,16 +378,16 @@ export function LibraryPage({
                     <span>Cập nhật {formatShortDate(topic.updatedAt)}</span>
                   </div>
 
-                  <h2 className="text-base font-semibold text-slate-900 leading-snug">
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 leading-snug">
                     {topic.name}
                   </h2>
 
-                  <p className="text-sm text-slate-500 leading-relaxed line-clamp-2">
+                  <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-2">
                     {topic.description || 'Chưa có mô tả cho chủ đề này.'}
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -378,9 +401,9 @@ export function LibraryPage({
                     <button
                       type="button"
                       onClick={() => onOpenTopicQuestions(topic.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium transition-colors whitespace-nowrap"
                     >
-                      <ListChecks className="w-3.5 h-3.5 text-slate-500" />
+                      <ListChecks className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                       <span>Quản lý câu hỏi</span>
                     </button>
                   </div>
@@ -394,7 +417,7 @@ export function LibraryPage({
                         setAiTargetTopicId(topic.id);
                         setAiModalOpen(true);
                       }}
-                      className="p-2 rounded-lg text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 transition-colors"
+                      className="p-2 rounded-lg text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition-colors"
                     >
                       <Sparkles className="w-4 h-4" />
                     </button>
@@ -403,7 +426,7 @@ export function LibraryPage({
                       title="Xuất chủ đề ra JSON"
                       aria-label={`Xuất chủ đề ${topic.name}`}
                       onClick={() => store.exportData('topic', topic.id, topic.name)}
-                      className="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+                      className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     >
                       <Download className="w-4 h-4" />
                     </button>
@@ -415,7 +438,7 @@ export function LibraryPage({
                         setEditingTopic(topic);
                         setTopicModalOpen(true);
                       }}
-                      className="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+                      className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
@@ -424,7 +447,7 @@ export function LibraryPage({
                       title="Xóa chủ đề"
                       aria-label={`Xóa chủ đề ${topic.name}`}
                       onClick={() => setDeletingTopic(topic)}
-                      className="p-2 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+                      className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

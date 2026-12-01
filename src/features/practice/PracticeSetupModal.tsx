@@ -128,14 +128,14 @@ export function PracticeSetupModal({
       <div className="space-y-5">
         {/* Topic selector */}
         <div>
-          <label htmlFor="practice-topic" className="block text-sm font-medium text-slate-700 mb-1.5">
+          <label htmlFor="practice-topic" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
             Chủ đề ôn tập
           </label>
           <select
             id="practice-topic"
             value={topicId}
             onChange={(e) => setTopicId(e.target.value)}
-            className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             {data.topics.length === 0 && <option value="">Chưa có chủ đề nào</option>}
             {data.topics.map((t) => {
@@ -152,7 +152,7 @@ export function PracticeSetupModal({
 
         {/* Mode selection */}
         <div>
-          <span className="block text-sm font-medium text-slate-700 mb-2">Chế độ luyện tập</span>
+          <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Chế độ luyện tập</span>
           <div className="grid grid-cols-1 gap-2">
             {modes.map((item) => {
               const Icon = item.icon;
@@ -164,20 +164,20 @@ export function PracticeSetupModal({
                   onClick={() => setMode(item.id)}
                   className={`w-full text-left p-3.5 rounded-lg border transition-colors flex items-start gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                     active
-                      ? 'bg-indigo-50/70 border-indigo-500 text-slate-900'
-                      : 'bg-white border-slate-200 hover:border-slate-300 text-slate-700'
+                      ? 'bg-indigo-50/70 dark:bg-indigo-950/45 border-indigo-500 text-slate-900 dark:text-slate-100'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300'
                   }`}
                 >
                   <div
                     className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                      active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'
+                      active ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900">{item.title}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{item.desc}</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.title}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{item.desc}</p>
                   </div>
                 </button>
               );
@@ -187,7 +187,7 @@ export function PracticeSetupModal({
 
         {/* Question count */}
         <div>
-          <span className="block text-sm font-medium text-slate-700 mb-2">Số lượng câu hỏi</span>
+          <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Số lượng câu hỏi</span>
           <div className="grid grid-cols-4 gap-2">
             {COUNT_OPTIONS.map((opt) => {
               const active = questionCount === opt.value;
@@ -199,7 +199,7 @@ export function PracticeSetupModal({
                   className={`py-2 px-3 rounded-lg border text-sm font-medium transition-colors whitespace-nowrap ${
                     active
                       ? 'bg-indigo-600 border-indigo-600 text-white'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   {opt.label}
@@ -211,7 +211,7 @@ export function PracticeSetupModal({
 
         {/* Time limit */}
         <div>
-          <span className="block text-sm font-medium text-slate-700 mb-2">
+          <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
             Giới hạn thời gian
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -225,7 +225,7 @@ export function PracticeSetupModal({
                   className={`py-2 px-3 rounded-lg border text-sm font-medium transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
                     active
                       ? 'bg-indigo-600 border-indigo-600 text-white'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   {opt.value > 0 && <Clock className="w-3.5 h-3.5 shrink-0" />}
@@ -238,15 +238,15 @@ export function PracticeSetupModal({
 
         {/* Dynamic Notice / Empty Validation Banner */}
         {previewSelection.emptyReason && (
-          <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-lg bg-amber-50 dark:bg-amber-950/45 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-sm flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div className="space-y-1.5">
               <p className="leading-relaxed">{previewSelection.emptyReason}</p>
               {mode === 'wrong_only' && topicQuestions.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setMode('normal')}
-                  className="text-xs font-semibold text-indigo-700 hover:text-indigo-800 underline"
+                  className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:text-indigo-800 dark:hover:text-indigo-300 underline"
                 >
                   Chuyển sang Luyện tập bình thường
                 </button>
@@ -256,14 +256,14 @@ export function PracticeSetupModal({
         )}
 
         {!previewSelection.emptyReason && previewSelection.notice && (
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 text-xs leading-relaxed">
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
             {previewSelection.notice}
           </div>
         )}
 
         {/* Footer Actions */}
-        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
-          <p className="text-xs text-slate-500 tabular-nums">
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+          <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             {canStart
               ? `Sẵn sàng: ${previewSelection.questions.length} câu hỏi`
               : 'Chưa thể bắt đầu phiên'}
@@ -272,7 +272,7 @@ export function PracticeSetupModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+              className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
             >
               Hủy
             </button>

@@ -131,7 +131,7 @@ export function QuestionManagerPage({
           <button
             type="button"
             onClick={onBackToLibrary}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Quay lại Thư viện</span>
@@ -139,14 +139,14 @@ export function QuestionManagerPage({
 
           {data.topics.length > 1 && (
             <div className="flex items-center gap-2">
-              <label htmlFor="switch-topic" className="text-xs text-slate-500 whitespace-nowrap">
+              <label htmlFor="switch-topic" className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                 Chuyển chủ đề:
               </label>
               <select
                 id="switch-topic"
                 value={topic.id}
                 onChange={(e) => onSelectTopic(e.target.value)}
-                className="px-3 py-1.5 text-xs font-medium text-slate-800 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 {data.topics.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -160,22 +160,22 @@ export function QuestionManagerPage({
 
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <span className="font-medium text-indigo-700">{subject?.name ?? 'Môn học'}</span>
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-medium text-indigo-700 dark:text-indigo-300">{subject?.name ?? 'Môn học'}</span>
               <span aria-hidden="true">/</span>
               <span className="tabular-nums">{topicQuestions.length} câu hỏi</span>
               {countsByStatus.needs_review > 0 && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="text-amber-700 font-medium tabular-nums">
+                  <span className="text-amber-700 dark:text-amber-400 font-medium tabular-nums">
                     {countsByStatus.needs_review} câu cần ôn
                   </span>
                 </>
               )}
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{topic.name}</h1>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">{topic.name}</h1>
             {topic.description && (
-              <p className="text-sm text-slate-500 max-w-2xl">{topic.description}</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl">{topic.description}</p>
             )}
           </div>
 
@@ -184,15 +184,15 @@ export function QuestionManagerPage({
               type="button"
               disabled={topicQuestions.length === 0}
               onClick={() => onStartPracticeSetup(topic.id, 'normal')}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-slate-800 text-sm font-medium transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-slate-800 dark:text-slate-200 text-sm font-medium transition-colors whitespace-nowrap"
             >
-              <Play className="w-4 h-4 text-indigo-600" />
+              <Play className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
               <span>Luyện chủ đề này</span>
             </button>
             <button
               type="button"
               onClick={() => setAiModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-sm font-medium transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-950/80 border border-indigo-200 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-sm font-medium transition-colors whitespace-nowrap"
             >
               <Sparkles className="w-4 h-4" />
               <span>Tạo bằng AI</span>
@@ -213,7 +213,7 @@ export function QuestionManagerPage({
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
           {filterOptions.map((opt) => (
             <button
@@ -223,7 +223,7 @@ export function QuestionManagerPage({
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 statusFilter === opt.key
                   ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'
               }`}
             >
               {opt.label}
@@ -238,7 +238,7 @@ export function QuestionManagerPage({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Tìm nội dung câu hỏi hoặc đáp án..."
-            className="w-full pl-9 pr-3.5 py-2 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full pl-9 pr-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
       </div>
@@ -254,7 +254,7 @@ export function QuestionManagerPage({
               <button
                 type="button"
                 onClick={() => setAiModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-sm font-medium"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-950/80 border border-indigo-200 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-sm font-medium"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>Tạo câu hỏi bằng AI</span>
@@ -285,7 +285,7 @@ export function QuestionManagerPage({
                 setSearchQuery('');
                 setStatusFilter('all');
               }}
-              className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium"
+              className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium"
             >
               Đặt lại bộ lọc
             </button>
@@ -298,22 +298,22 @@ export function QuestionManagerPage({
             const status = getQuestionMasteryStatus(stat);
             const statusColorClass =
               status === 'needs_review'
-                ? 'text-amber-700 font-medium'
+                ? 'text-amber-700 dark:text-amber-400 font-medium'
                 : status === 'mastered'
-                  ? 'text-emerald-700 font-medium'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-medium'
                   : status === 'improving'
-                    ? 'text-indigo-700 font-medium'
-                    : 'text-slate-500';
+                    ? 'text-indigo-700 dark:text-indigo-300 font-medium'
+                    : 'text-slate-500 dark:text-slate-400';
 
             return (
               <article
                 key={question.id}
-                className="bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-                      <span className="font-mono font-medium text-slate-700 tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="font-mono font-medium text-slate-700 dark:text-slate-300 tabular-nums">
                         Câu {index + 1}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -323,7 +323,7 @@ export function QuestionManagerPage({
                       <span aria-hidden="true">·</span>
                       <span
                         className={`tabular-nums ${
-                          (stat?.wrongCount ?? 0) > 0 ? 'text-red-600 font-medium' : ''
+                          (stat?.wrongCount ?? 0) > 0 ? 'text-red-600 dark:text-red-400 font-medium' : ''
                         }`}
                       >
                         Trả lời sai: {stat?.wrongCount ?? 0}
@@ -332,7 +332,7 @@ export function QuestionManagerPage({
                       <span>Cập nhật {formatShortDate(question.updatedAt)}</span>
                     </div>
 
-                    <h2 className="text-[15px] font-semibold text-slate-900 leading-relaxed">
+                    <h2 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100 leading-relaxed">
                       {question.content}
                     </h2>
                   </div>
@@ -346,7 +346,7 @@ export function QuestionManagerPage({
                         setEditingQuestion(question);
                         setFormOpen(true);
                       }}
-                      className="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+                      className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
@@ -355,7 +355,7 @@ export function QuestionManagerPage({
                       title="Xóa câu hỏi"
                       aria-label="Xóa câu hỏi"
                       onClick={() => setDeletingQuestion(question)}
-                      className="p-2 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+                      className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -371,13 +371,13 @@ export function QuestionManagerPage({
                         key={key}
                         className={`px-3.5 py-2 rounded-lg border text-sm flex items-start gap-2.5 ${
                           isCorrect
-                            ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950 font-medium'
-                            : 'bg-slate-50/60 border-slate-200/80 text-slate-700'
+                            ? 'bg-emerald-50/70 dark:bg-emerald-950/45 border-emerald-200 dark:border-emerald-800/70 text-emerald-950 dark:text-emerald-100 font-medium'
+                            : 'bg-slate-50/60 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         <span
                           className={`font-mono text-xs font-semibold mt-0.5 shrink-0 ${
-                            isCorrect ? 'text-emerald-700' : 'text-slate-500'
+                            isCorrect ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {key}.
@@ -385,7 +385,7 @@ export function QuestionManagerPage({
                         <span className="flex-1 leading-snug">{question.options[key]}</span>
                         {isCorrect && (
                           <Check
-                            className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                            className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5"
                             aria-label="Đáp án đúng"
                           />
                         )}
@@ -395,8 +395,8 @@ export function QuestionManagerPage({
                 </div>
 
                 {question.explanation && (
-                  <p className="text-xs sm:text-sm text-slate-600 bg-slate-50 border border-slate-100 rounded-lg px-3.5 py-2.5 leading-relaxed">
-                    <span className="font-semibold text-slate-800">Giải thích: </span>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 rounded-lg px-3.5 py-2.5 leading-relaxed">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">Giải thích: </span>
                     {question.explanation}
                   </p>
                 )}

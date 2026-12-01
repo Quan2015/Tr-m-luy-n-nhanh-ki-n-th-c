@@ -34,8 +34,22 @@ import {
   XP_RULES,
 } from '../utils/gamificationEngine';
 
-// Keep V1 storage key so V1 user data is migrated seamlessly without any data loss!
+// Keep V1 storage key for Guest/offline mode so existing offline user data is preserved
 export const STORAGE_KEY = 'tram_luyen_nhanh_kien_thuc_data_v1';
+const USER_STORAGE_KEY_PREFIX = 'tram_luyen_nhanh_kien_thuc_data_user_';
+
+export function getStorageKeyForScope(uid?: string | null): string {
+  const cleanUid = typeof uid === 'string' ? uid.trim() : '';
+  return cleanUid ? `${USER_STORAGE_KEY_PREFIX}${cleanUid}` : STORAGE_KEY;
+}
+
+export function hasScopedAppData(uid?: string | null): boolean {
+  try {
+    return localStorage.getItem(getStorageKeyForScope(uid)) !== null;
+  } catch {
+    return false;
+  }
+}
 
 export function generateId(prefix: string): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -482,12 +496,28 @@ export interface LoadDataResult {
   migratedFromV1: boolean;
 }
 
-export function loadAppData(): LoadDataResult {
+export function loadAppData(uid?: string | null, preferredDisplayName?: string | null): LoadDataResult {
+  const storageKey = getStorageKeyForScope(uid);
+  const buildFreshSample = (): AppData => {
+    const sample = createSampleData();
+    const cleanName = preferredDisplayName?.trim().slice(0, 40);
+    if (cleanName) {
+      return {
+        ...sample,
+        profile: {
+          ...sample.profile,
+          displayName: cleanName,
+        },
+      };
+    }
+    return sample;
+  };
+
   try {
-    const rawString = localStorage.getItem(STORAGE_KEY);
+    const rawString = localStorage.getItem(storageKey);
     if (!rawString) {
-      const sample = createSampleData();
-      saveAppData(sample);
+      const sample = buildFreshSample();
+      saveAppData(sample, uid);
       return {
         data: sample,
         recoveredFromError: false,
@@ -501,8 +531,8 @@ export function loadAppData(): LoadDataResult {
     const normalized = normalizeAppData(parsed);
 
     if (!normalized) {
-      const sample = createSampleData();
-      saveAppData(sample);
+      const sample = buildFreshSample();
+      saveAppData(sample, uid);
       return {
         data: sample,
         recoveredFromError: true,
@@ -512,7 +542,7 @@ export function loadAppData(): LoadDataResult {
     }
 
     if (wasV1) {
-      saveAppData(normalized);
+      saveAppData(normalized, uid);
     }
 
     return {
@@ -522,9 +552,9 @@ export function loadAppData(): LoadDataResult {
       migratedFromV1: wasV1,
     };
   } catch {
-    const sample = createSampleData();
+    const sample = buildFreshSample();
     try {
-      saveAppData(sample);
+      saveAppData(sample, uid);
     } catch {
       // Ignore storage quota errors during fallback
     }
@@ -537,22 +567,22 @@ export function loadAppData(): LoadDataResult {
   }
 }
 
-export function saveAppData(data: AppData): boolean {
+export function saveAppData(data: AppData, uid?: string | null): boolean {
   try {
     const payload: AppData = {
       ...data,
       version: DATA_SCHEMA_VERSION,
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    localStorage.setItem(getStorageKeyForScope(uid), JSON.stringify(payload));
     return true;
   } catch {
     return false;
   }
 }
 
-export function getStorageByteSize(): number {
+export function getStorageByteSize(uid?: string | null): number {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) ?? '';
+    const raw = localStorage.getItem(getStorageKeyForScope(uid)) ?? '';
     return new Blob([raw]).size;
   } catch {
     return 0;

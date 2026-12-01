@@ -178,7 +178,7 @@ export function AiGenerateQuestionsModal({
       maxWidthClass="max-w-2xl"
     >
       {topics.length === 0 ? (
-        <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-600">
+        <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-sm text-slate-600 dark:text-slate-300">
           Bạn cần tạo ít nhất một môn học và một chủ đề trước khi dùng AI tạo câu hỏi.
         </div>
       ) : drafts.length === 0 ? (
@@ -186,7 +186,7 @@ export function AiGenerateQuestionsModal({
           <div>
             <label
               htmlFor="ai-topic-select"
-              className="block text-sm font-medium text-slate-700 mb-1.5"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
             >
               Chủ đề đích <span className="text-red-500">*</span>
             </label>
@@ -195,7 +195,7 @@ export function AiGenerateQuestionsModal({
               value={topicId}
               disabled={loading}
               onChange={(e) => setTopicId(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               {topics.map((t) => {
                 const subName = subjectMap.get(t.subjectId)?.name;
@@ -210,7 +210,7 @@ export function AiGenerateQuestionsModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <span className="block text-sm font-medium text-slate-700 mb-1.5">
+              <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Số lượng câu hỏi
               </span>
               <div className="grid grid-cols-4 gap-2">
@@ -223,7 +223,7 @@ export function AiGenerateQuestionsModal({
                     className={`py-2 px-2 rounded-lg border text-xs font-medium transition-colors tabular-nums ${
                       count === c
                         ? 'bg-indigo-600 border-indigo-600 text-white'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     {c} câu
@@ -233,7 +233,7 @@ export function AiGenerateQuestionsModal({
             </div>
 
             <div>
-              <span className="block text-sm font-medium text-slate-700 mb-1.5">Độ khó</span>
+              <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Độ khó</span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {DIFFICULTY_CHOICES.map((opt) => (
                   <button
@@ -244,7 +244,7 @@ export function AiGenerateQuestionsModal({
                     className={`py-2 px-2 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap ${
                       difficulty === opt.value
                         ? 'bg-indigo-600 border-indigo-600 text-white'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     {opt.label}
@@ -257,7 +257,7 @@ export function AiGenerateQuestionsModal({
           <div>
             <label
               htmlFor="ai-notes-input"
-              className="block text-sm font-medium text-slate-700 mb-1.5"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
             >
               Nội dung kiến thức / ghi chú trọng tâm (không bắt buộc)
             </label>
@@ -269,26 +269,26 @@ export function AiGenerateQuestionsModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ví dụ: Tập trung vào công thức định luật Ohm, bài tập tính cường độ dòng điện, hoặc dán trực tiếp đoạn tóm tắt bài học vào đây..."
-              className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
+              className="w-full px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
             />
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Nếu để trống, AI sẽ tự động tạo câu hỏi bám sát tên môn học và chủ đề bạn đã chọn.
             </p>
           </div>
 
           {error && (
-            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 flex items-start gap-2 leading-relaxed">
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/45 border border-red-200 dark:border-red-800/70 text-xs text-red-800 dark:text-red-300 flex items-start gap-2 leading-relaxed">
+              <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"
               disabled={loading}
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium"
+              className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium"
             >
               Hủy
             </button>
@@ -313,20 +313,20 @@ export function AiGenerateQuestionsModal({
         </form>
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
             <div>
-              <p className="text-sm font-semibold text-slate-900">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Xem trước {drafts.length} câu hỏi AI đề xuất
               </p>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Chủ đề: <span className="font-medium text-slate-700">{selectedTopic?.name}</span> ·
-                Đã chọn <span className="font-mono font-semibold text-indigo-700">{selectedCount}</span>/{drafts.length} câu
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Chủ đề: <span className="font-medium text-slate-700 dark:text-slate-300">{selectedTopic?.name}</span> ·
+                Đã chọn <span className="font-mono font-semibold text-indigo-700 dark:text-indigo-300">{selectedCount}</span>/{drafts.length} câu
               </p>
             </div>
             <button
               type="button"
               onClick={() => setDrafts([])}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Tạo lại</span>
@@ -339,8 +339,8 @@ export function AiGenerateQuestionsModal({
                 key={item.id}
                 className={`rounded-xl border p-4 space-y-3 transition-colors ${
                   item.selected
-                    ? 'border-indigo-200 bg-white'
-                    : 'border-slate-200 bg-slate-50/70 opacity-65'
+                    ? 'border-indigo-200 dark:border-indigo-800/70 bg-white dark:bg-slate-900'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 opacity-65'
                 }`}
               >
                 <label className="flex items-start gap-2.5 cursor-pointer">
@@ -348,11 +348,11 @@ export function AiGenerateQuestionsModal({
                     type="checkbox"
                     checked={item.selected}
                     onChange={() => toggleDraft(item.id)}
-                    className="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="mt-1 rounded border-slate-300 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 focus:ring-indigo-500"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-mono text-slate-500">Câu {idx + 1}</p>
-                    <p className="text-sm font-semibold text-slate-900 leading-snug mt-0.5">
+                    <p className="text-xs font-mono text-slate-500 dark:text-slate-400">Câu {idx + 1}</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug mt-0.5">
                       {item.content}
                     </p>
                   </div>
@@ -366,21 +366,21 @@ export function AiGenerateQuestionsModal({
                         key={key}
                         className={`px-3 py-1.5 rounded-lg border text-xs flex items-start gap-2 ${
                           isCorrect
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-950 font-medium'
-                            : 'bg-slate-50 border-slate-200/80 text-slate-700'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-200 dark:border-emerald-800/70 text-emerald-950 dark:text-emerald-100 font-medium'
+                            : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         <span className="font-mono font-semibold shrink-0">{key}.</span>
                         <span className="flex-1">{item.options[key]}</span>
-                        {isCorrect && <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />}
+                        {isCorrect && <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />}
                       </div>
                     );
                   })}
                 </div>
 
                 {item.explanation && (
-                  <p className="text-xs text-slate-600 pl-6 leading-relaxed">
-                    <span className="font-semibold text-slate-800">Giải thích: </span>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 pl-6 leading-relaxed">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">Giải thích: </span>
                     {item.explanation}
                   </p>
                 )}
@@ -388,11 +388,11 @@ export function AiGenerateQuestionsModal({
             ))}
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium"
+              className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium"
             >
               Hủy
             </button>

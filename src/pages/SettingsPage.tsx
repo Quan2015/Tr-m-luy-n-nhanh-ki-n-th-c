@@ -14,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { AuthModalMode } from '../components/auth/AuthModal';
+import { AppearanceSettingsSection } from '../components/settings/AppearanceSettingsSection';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { AppStore } from '../hooks/useAppStore';
 import {
@@ -46,11 +47,11 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   const storageKb = useMemo(() => {
-    const bytes = getStorageByteSize();
+    const bytes = getStorageByteSize(authUser?.uid);
     return (bytes / 1024).toFixed(1);
-    // Recalculate whenever data updates
+    // Recalculate whenever data or active account updates
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
+  }, [data, authUser?.uid]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -128,24 +129,31 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
     <div className="space-y-6 max-w-4xl">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
           Cài đặt & quản lý dữ liệu
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Sao lưu, nhập bộ câu hỏi JSON, khôi phục bộ câu hỏi mẫu và tùy chỉnh cấu hình luyện tập.
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Tùy chỉnh giao diện học tập, cấu hình luyện tập mặc định và sao lưu dữ liệu JSON.
         </p>
       </div>
 
+      {/* Appearance Customization */}
+      <AppearanceSettingsSection
+        onNotify={(message) => store.pushToast('success', message)}
+      />
+
       {/* App Info & LocalStorage Stats */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <div className="w-10 h-10 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
               <Zap className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-slate-900">Trạm Luyện Nhanh Kiến Thức</h2>
-              <p className="mt-1 text-sm text-slate-600 leading-relaxed">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                Trạm Luyện Nhanh Kiến Thức
+              </h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 Dữ liệu học tập luôn được lưu tự động trong trình duyệt (LocalStorage) để học mọi
                 lúc. Khi đăng nhập tài khoản Firebase, toàn bộ câu hỏi, XP, chuỗi ngày học và lịch
                 sử sẽ tự động đồng bộ lên đám mây.
@@ -155,19 +163,24 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
         </div>
 
         {/* Cloud Sync Row */}
-        <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <Cloud
               className={`w-4 h-4 shrink-0 ${
-                authUser && cloudSyncStatus === 'synced' ? 'text-emerald-600' : 'text-slate-400'
+                authUser && cloudSyncStatus === 'synced'
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-slate-400 dark:text-slate-500'
               }`}
             />
-            <p className="text-xs text-slate-600 truncate">
+            <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
               {authUser ? (
                 <>
-                  Đang đăng nhập: <span className="font-semibold text-slate-900">{authUser.email}</span>
+                  Đang đăng nhập:{' '}
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                    {authUser.email}
+                  </span>
                   {' · '}
-                  <span className="text-slate-500">
+                  <span className="text-slate-500 dark:text-slate-400">
                     {cloudSyncStatus === 'synced'
                       ? 'Đã đồng bộ đám mây'
                       : cloudSyncStatus === 'syncing'
@@ -196,7 +209,7 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
                 <button
                   type="button"
                   onClick={() => onOpenAuth('signup')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium whitespace-nowrap"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>Đăng ký</span>
@@ -206,7 +219,7 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
               <button
                 type="button"
                 onClick={() => void store.signOutUser()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium whitespace-nowrap"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Đăng xuất</span>
@@ -215,37 +228,37 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
           </div>
         </div>
 
-        <div className="pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-5 gap-3">
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
-            <p className="text-xs text-slate-500 flex items-center gap-1">
+        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+            <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
               <Database className="w-3.5 h-3.5" />
               Dung lượng lưu
             </p>
-            <p className="mt-1 text-base font-bold font-mono tabular-nums text-slate-900">
+            <p className="mt-1 text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {storageKb} KB
             </p>
           </div>
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
-            <p className="text-xs text-slate-500">Môn học</p>
-            <p className="mt-1 text-base font-bold font-mono tabular-nums text-slate-900">
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+            <p className="text-xs text-slate-500 dark:text-slate-400">Môn học</p>
+            <p className="mt-1 text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {data.subjects.length}
             </p>
           </div>
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
-            <p className="text-xs text-slate-500">Chủ đề</p>
-            <p className="mt-1 text-base font-bold font-mono tabular-nums text-slate-900">
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+            <p className="text-xs text-slate-500 dark:text-slate-400">Chủ đề</p>
+            <p className="mt-1 text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {data.topics.length}
             </p>
           </div>
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
-            <p className="text-xs text-slate-500">Câu hỏi</p>
-            <p className="mt-1 text-base font-bold font-mono tabular-nums text-slate-900">
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+            <p className="text-xs text-slate-500 dark:text-slate-400">Câu hỏi</p>
+            <p className="mt-1 text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {data.questions.length}
             </p>
           </div>
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
-            <p className="text-xs text-slate-500">Lượt luyện</p>
-            <p className="mt-1 text-base font-bold font-mono tabular-nums text-slate-900">
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+            <p className="text-xs text-slate-500 dark:text-slate-400">Lượt luyện</p>
+            <p className="mt-1 text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {data.sessionHistory.length}
             </p>
           </div>
@@ -253,17 +266,19 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
       </section>
 
       {/* Default Practice Settings */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Cấu hình luyện tập mặc định</h2>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            Cấu hình luyện tập mặc định
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Tự động áp dụng khi mở hộp thoại thiết lập phiên luyện tập mới.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
-            <span className="block text-sm font-medium text-slate-700 mb-2">
+            <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
               Số câu hỏi mặc định
             </span>
             <div className="grid grid-cols-4 gap-2">
@@ -277,7 +292,7 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
                     className={`py-2 px-2.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap ${
                       active
                         ? 'bg-indigo-600 border-indigo-600 text-white'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     {opt.label}
@@ -288,7 +303,7 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
           </div>
 
           <div>
-            <span className="block text-sm font-medium text-slate-700 mb-2">
+            <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
               Thời gian mặc định
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -302,7 +317,7 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
                     className={`py-2 px-2.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap ${
                       active
                         ? 'bg-indigo-600 border-indigo-600 text-white'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     {opt.label}
@@ -315,10 +330,12 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
       </section>
 
       {/* Export JSON */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Xuất dữ liệu (Export JSON)</h2>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            Xuất dữ liệu (Export JSON)
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Tải xuống tệp JSON để sao lưu hoặc chia sẻ bộ câu hỏi sang thiết bị khác.
           </p>
         </div>
@@ -334,7 +351,7 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
               else if (scope === 'topic') setExportTargetId(data.topics[0]?.id ?? '');
               else setExportTargetId('');
             }}
-            className="px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             <option value="all">Toàn bộ dữ liệu ứng dụng</option>
             <option value="subject" disabled={data.subjects.length === 0}>
@@ -350,7 +367,7 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
               aria-label="Chọn môn học để xuất"
               value={exportTargetId || data.subjects[0]?.id || ''}
               onChange={(e) => setExportTargetId(e.target.value)}
-              className="flex-1 px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="flex-1 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               {data.subjects.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -365,7 +382,7 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
               aria-label="Chọn chủ đề để xuất"
               value={exportTargetId || data.topics[0]?.id || ''}
               onChange={(e) => setExportTargetId(e.target.value)}
-              className="flex-1 px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="flex-1 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               {data.topics.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -387,10 +404,12 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
       </section>
 
       {/* Import JSON */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Nhập dữ liệu (Import JSON)</h2>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            Nhập dữ liệu (Import JSON)
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Chọn tệp JSON đã xuất từ ứng dụng. Hệ thống sẽ kiểm tra cấu trúc và dữ liệu trước khi
             nhập.
           </p>
@@ -408,36 +427,38 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-medium transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-sm font-medium transition-colors whitespace-nowrap"
           >
-            <Upload className="w-4 h-4 text-slate-500" />
+            <Upload className="w-4 h-4 text-slate-500 dark:text-slate-400" />
             <span>Chọn tệp JSON từ máy</span>
           </button>
           {selectedFileName && (
-            <span className="text-xs text-slate-500 truncate max-w-xs">{selectedFileName}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-xs">
+              {selectedFileName}
+            </span>
           )}
         </div>
 
         {/* Validation Result Panel */}
         {importPreview && !importPreview.valid && (
-          <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-red-900 text-sm flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-900 dark:text-red-200 text-sm flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold">Tệp JSON không hợp lệ</p>
-              <p className="mt-0.5 text-red-800">{importPreview.error}</p>
+              <p className="mt-0.5 text-red-800 dark:text-red-300">{importPreview.error}</p>
             </div>
           </div>
         )}
 
         {importPreview && importPreview.valid && importPreview.summary && (
-          <div className="p-4 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-3">
-            <div className="flex items-start gap-2.5 text-emerald-950">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 space-y-3">
+            <div className="flex items-start gap-2.5 text-emerald-950 dark:text-emerald-100">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <div className="text-sm">
                 <p className="font-semibold">
                   Tệp hợp lệ (Schema v{importPreview.summary.version}) và sẵn sàng nhập
                 </p>
-                <p className="mt-0.5 text-emerald-800 tabular-nums">
+                <p className="mt-0.5 text-emerald-800 dark:text-emerald-300 tabular-nums">
                   Tìm thấy {importPreview.summary.subjectCount} môn học,{' '}
                   {importPreview.summary.topicCount} chủ đề, {importPreview.summary.questionCount}{' '}
                   câu hỏi
@@ -463,7 +484,7 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
               <button
                 type="button"
                 onClick={() => setConfirmReplaceOpen(true)}
-                className="px-4 py-2 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-700 text-xs font-medium transition-colors whitespace-nowrap"
+                className="px-4 py-2 rounded-lg border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-900 hover:bg-red-50 dark:hover:bg-red-950/50 text-red-700 dark:text-red-400 text-xs font-medium transition-colors whitespace-nowrap"
               >
                 Thay thế toàn bộ dữ liệu hiện tại
               </button>
@@ -473,7 +494,7 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
                   setImportPreview(null);
                   setSelectedFileName('');
                 }}
-                className="px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900"
+                className="px-3 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100"
               >
                 Hủy bỏ
               </button>
@@ -483,19 +504,23 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
       </section>
 
       {/* Restore Sample Data & Clear All Data */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Khôi phục & đặt lại dữ liệu</h2>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            Khôi phục & đặt lại dữ liệu
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Các thao tác dưới đây luôn yêu cầu xác nhận trước khi thực hiện.
           </p>
         </div>
 
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
           <div className="py-4 first:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-medium text-slate-900">Khôi phục bộ dữ liệu mẫu</p>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
+                Khôi phục bộ dữ liệu mẫu
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Khôi phục 3 bộ câu hỏi mẫu (Lịch sử, Khoa học tự nhiên, Tiếng Anh). Bạn có thể chọn
                 bổ sung mà không xóa dữ liệu riêng hoặc đặt lại từ đầu.
               </p>
@@ -503,17 +528,19 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
             <button
               type="button"
               onClick={() => setConfirmRestoreOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-medium transition-colors whitespace-nowrap shrink-0 self-start sm:self-center"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-sm font-medium transition-colors whitespace-nowrap shrink-0 self-start sm:self-center"
             >
-              <RefreshCw className="w-4 h-4 text-slate-500" />
+              <RefreshCw className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               <span>Khôi phục bộ dữ liệu mẫu</span>
             </button>
           </div>
 
           <div className="py-4 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-medium text-red-700">Xóa toàn bộ dữ liệu</p>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-sm font-medium text-red-700 dark:text-red-400">
+                Xóa toàn bộ dữ liệu
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Xóa sạch toàn bộ môn học, chủ đề, câu hỏi, XP, huy hiệu và lịch sử luyện tập trong
                 trình duyệt.
               </p>
@@ -521,7 +548,7 @@ export function SettingsPage({ store, onOpenAuth }: SettingsPageProps) {
             <button
               type="button"
               onClick={() => setConfirmClearOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-700 text-sm font-medium transition-colors whitespace-nowrap shrink-0 self-start sm:self-center"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-900 hover:bg-red-50 dark:hover:bg-red-950/50 text-red-700 dark:text-red-400 text-sm font-medium transition-colors whitespace-nowrap shrink-0 self-start sm:self-center"
             >
               <Trash2 className="w-4 h-4" />
               <span>Xóa toàn bộ dữ liệu</span>

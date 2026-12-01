@@ -28,7 +28,7 @@ export function DashboardBanner({
   return (
     <section
       aria-label="Banner chào mừng"
-      className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900 h-48 sm:h-56 lg:h-60"
+      className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-900 h-48 sm:h-56 lg:h-60"
     >
       {/* Background Banner Media with Resilient Fallback */}
       {!imageError ? (

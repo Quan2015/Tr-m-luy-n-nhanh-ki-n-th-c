@@ -2,5 +2,5 @@
   "name": "Trạm Luyện Nhanh Kiến Thức",
   "description": "Ứng dụng học tập cá nhân giúp ôn tập trắc nghiệm nhanh, quản lý bộ câu hỏi theo môn học và ghi nhớ câu sai thông minh.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

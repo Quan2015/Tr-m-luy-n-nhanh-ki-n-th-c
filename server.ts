@@ -1,12 +1,15 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import express, { Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.resolve(__dirname, '.env') });
+dotenv.config({ path: path.resolve(__dirname, '.env.local') });
 
 const PORT = Number(process.env.PORT) || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
@@ -41,19 +44,44 @@ function sanitizeText(value: unknown, maxLen: number): string {
   return value.trim().slice(0, maxLen);
 }
 
-function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+function resolveGeminiApiKey(): string {
+  const candidates = [
+    process.env.GEMINI_API_KEY,
+    process.env.API_KEY,
+    process.env.GOOGLE_API_KEY,
+    process.env.VITE_GEMINI_API_KEY,
+  ];
+
+  let placeholderFallback = '';
+  for (const raw of candidates) {
+    const cleaned = raw?.trim().replace(/^["']|["']$/g, '') ?? '';
+    if (!cleaned) continue;
+    if (cleaned === 'MY_GEMINI_API_KEY') {
+      if (!placeholderFallback) placeholderFallback = cleaned;
+      continue;
+    }
+    return cleaned;
+  }
+
+  return placeholderFallback;
+}
+
+function getGeminiClient(): { ai: GoogleGenAI; isPlaceholderKey: boolean } {
+  const apiKey = resolveGeminiApiKey();
+  if (!apiKey) {
     throw new Error('MISSING_GEMINI_API_KEY');
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
+  return {
+    ai: new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
       },
-    },
-  });
+    }),
+    isPlaceholderKey: apiKey === 'MY_GEMINI_API_KEY',
+  };
 }
 
 function normalizeGeneratedQuestions(raw: unknown): GeneratedQuestionItem[] {
@@ -95,6 +123,7 @@ async function startServer() {
   app.use(express.json({ limit: '64kb' }));
 
   app.post('/api/ai/generate-questions', async (req: Request, res: Response) => {
+    let isPlaceholderKey = false;
     try {
       const body = (req.body ?? {}) as Record<string, unknown>;
       const subjectName = sanitizeText(body.subjectName, 120);
@@ -119,7 +148,9 @@ async function startServer() {
         return;
       }
 
-      const ai = getGeminiClient();
+      const client = getGeminiClient();
+      const ai = client.ai;
+      isPlaceholderKey = client.isPlaceholderKey;
 
       const promptParts = [
         `Hãy tạo đúng ${count} câu hỏi trắc nghiệm 4 lựa chọn (A, B, C, D) bằng tiếng Việt (hoặc giữ nguyên thuật ngữ/câu tiếng Anh nếu đây là môn Tiếng Anh).`,
@@ -138,60 +169,89 @@ async function startServer() {
         .filter(Boolean)
         .join('\n');
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: promptParts,
-        config: {
-          systemInstruction:
-            'Bạn là giáo viên biên soạn đề trắc nghiệm chuẩn xác, rõ ràng, phù hợp học sinh Việt Nam. Luôn trả về JSON đúng cấu trúc yêu cầu.',
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                content: {
-                  type: Type.STRING,
-                  description: 'Nội dung câu hỏi trắc nghiệm ngắn gọn, rõ ràng.',
+      const generateWithModel = (model: 'gemini-4-hydrogen' | 'gemini-3.1-flash-lite') =>
+        ai.models.generateContent({
+          model,
+          contents: promptParts,
+          config: {
+            ...(model === 'gemini-4-hydrogen'
+              ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+              : {}),
+            systemInstruction:
+              'Bạn là giáo viên biên soạn đề trắc nghiệm chuẩn xác, rõ ràng, phù hợp học sinh Việt Nam. Luôn trả về JSON đúng cấu trúc yêu cầu.',
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  content: {
+                    type: Type.STRING,
+                    description: 'Nội dung câu hỏi trắc nghiệm ngắn gọn, rõ ràng.',
+                  },
+                  optionA: {
+                    type: Type.STRING,
+                    description: 'Nội dung đáp án A (không ghi chữ A. ở đầu).',
+                  },
+                  optionB: {
+                    type: Type.STRING,
+                    description: 'Nội dung đáp án B (không ghi chữ B. ở đầu).',
+                  },
+                  optionC: {
+                    type: Type.STRING,
+                    description: 'Nội dung đáp án C (không ghi chữ C. ở đầu).',
+                  },
+                  optionD: {
+                    type: Type.STRING,
+                    description: 'Nội dung đáp án D (không ghi chữ D. ở đầu).',
+                  },
+                  correctAnswer: {
+                    type: Type.STRING,
+                    description: 'Chữ cái đáp án đúng: A, B, C hoặc D.',
+                  },
+                  explanation: {
+                    type: Type.STRING,
+                    description: 'Giải thích ngắn gọn lý do chọn đáp án đúng.',
+                  },
                 },
-                optionA: {
-                  type: Type.STRING,
-                  description: 'Nội dung đáp án A (không ghi chữ A. ở đầu).',
-                },
-                optionB: {
-                  type: Type.STRING,
-                  description: 'Nội dung đáp án B (không ghi chữ B. ở đầu).',
-                },
-                optionC: {
-                  type: Type.STRING,
-                  description: 'Nội dung đáp án C (không ghi chữ C. ở đầu).',
-                },
-                optionD: {
-                  type: Type.STRING,
-                  description: 'Nội dung đáp án D (không ghi chữ D. ở đầu).',
-                },
-                correctAnswer: {
-                  type: Type.STRING,
-                  description: 'Chữ cái đáp án đúng: A, B, C hoặc D.',
-                },
-                explanation: {
-                  type: Type.STRING,
-                  description: 'Giải thích ngắn gọn lý do chọn đáp án đúng.',
-                },
+                required: [
+                  'content',
+                  'optionA',
+                  'optionB',
+                  'optionC',
+                  'optionD',
+                  'correctAnswer',
+                  'explanation',
+                ],
               },
-              required: [
-                'content',
-                'optionA',
-                'optionB',
-                'optionC',
-                'optionD',
-                'correctAnswer',
-                'explanation',
-              ],
             },
           },
-        },
-      });
+        });
+
+      const generateWithRetry = async () => {
+        const models: Array<'gemini-4-hydrogen' | 'gemini-3.1-flash-lite'> = [
+          'gemini-4-hydrogen',
+          'gemini-4-hydrogen',
+          'gemini-3.1-flash-lite',
+        ];
+        let lastError: unknown;
+        for (let i = 0; i < models.length; i += 1) {
+          try {
+            return await generateWithModel(models[i]);
+          } catch (err) {
+            lastError = err;
+            const errMsg = err instanceof Error ? err.message : String(err);
+            const isTransient = errMsg.includes('503') || errMsg.includes('UNAVAILABLE');
+            if (!isTransient || i === models.length - 1) {
+              throw err;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 600 * (i + 1)));
+          }
+        }
+        throw lastError;
+      };
+
+      const response = await generateWithRetry();
 
       const rawText = (response.text ?? '[]').trim();
       let parsed: unknown;
@@ -222,7 +282,18 @@ async function startServer() {
         });
         return;
       }
-      if (message.includes('API_KEY_INVALID') || message.includes('PERMISSION_DENIED') || message.includes('403')) {
+      if (
+        message.includes('API_KEY_INVALID') ||
+        message.includes('PERMISSION_DENIED') ||
+        message.includes('403')
+      ) {
+        if (isPlaceholderKey) {
+          res.status(500).json({
+            error:
+              'Máy chủ vẫn đang nhận giá trị mặc định MY_GEMINI_API_KEY thay vì khóa thật. Hãy mở Settings > Secrets, kiểm tra biến GEMINI_API_KEY và bấm Apply changes lần nữa.',
+          });
+          return;
+        }
         res.status(403).json({
           error:
             'GEMINI_API_KEY không hợp lệ hoặc không có quyền truy cập. Vui lòng kiểm tra lại trong Settings > Secrets.',
@@ -233,6 +304,18 @@ async function startServer() {
         res.status(429).json({
           error:
             'Hệ thống AI đang vượt giới hạn lượt gọi tạm thời. Vui lòng thử lại sau ít phút.',
+        });
+        return;
+      }
+      if (message.includes('NOT_FOUND') || message.includes('404')) {
+        res.status(502).json({
+          error: 'Mô hình AI được cấu hình hiện không khả dụng. Vui lòng thử lại sau.',
+        });
+        return;
+      }
+      if (message.includes('UNAVAILABLE') || message.includes('503')) {
+        res.status(503).json({
+          error: 'Dịch vụ AI đang tạm quá tải. Vui lòng thử lại sau vài giây.',
         });
         return;
       }

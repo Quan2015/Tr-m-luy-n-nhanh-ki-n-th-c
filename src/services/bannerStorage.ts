@@ -40,6 +40,12 @@ export const BANNER_PRESETS: BannerPreset[] = [
 ];
 
 const BANNER_STORAGE_KEY = 'tram_luyen_nhanh_dashboard_banner_v1';
+const USER_BANNER_STORAGE_PREFIX = 'tram_luyen_nhanh_dashboard_banner_user_';
+
+function getBannerStorageKey(uid?: string | null): string {
+  const cleanUid = typeof uid === 'string' ? uid.trim() : '';
+  return cleanUid ? `${USER_BANNER_STORAGE_PREFIX}${cleanUid}` : BANNER_STORAGE_KEY;
+}
 
 export const DEFAULT_BANNER_CONFIG: DashboardBannerConfig = {
   source: 'preset',
@@ -59,9 +65,9 @@ export function isSafeHttpImageUrl(raw: string): boolean {
   }
 }
 
-export function loadDashboardBanner(): DashboardBannerConfig {
+export function loadDashboardBanner(uid?: string | null): DashboardBannerConfig {
   try {
-    const raw = window.localStorage.getItem(BANNER_STORAGE_KEY);
+    const raw = window.localStorage.getItem(getBannerStorageKey(uid));
     if (!raw) return DEFAULT_BANNER_CONFIG;
     const parsed = JSON.parse(raw) as Partial<DashboardBannerConfig>;
 
@@ -103,9 +109,9 @@ export function loadDashboardBanner(): DashboardBannerConfig {
   }
 }
 
-export function saveDashboardBanner(config: DashboardBannerConfig): boolean {
+export function saveDashboardBanner(config: DashboardBannerConfig, uid?: string | null): boolean {
   try {
-    window.localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(config));
+    window.localStorage.setItem(getBannerStorageKey(uid), JSON.stringify(config));
     return true;
   } catch {
     return false;
